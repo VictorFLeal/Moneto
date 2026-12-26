@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createDemoDb, handleDemoRequest } from './demoApi.js'
 import { monthStatement } from '../utils/finance.js'
+import { simulatePlan } from '../utils/debts.js'
 
 const now = new Date(2026, 11, 25)
 const api = (db, at = now) => (method, url, body) => handleDemoRequest(db, { method, url, body }, at)
@@ -75,4 +76,13 @@ test('rota desconhecida e troca de senha são recusadas', () => {
   const call = api(createDemoDb(now))
   assert.throws(() => call('GET', '/nada'), { status: 404 })
   assert.throws(() => call('PUT', '/settings', { senhaAtual: 'a', novaSenha: 'b' }), { status: 400 })
+})
+
+test('na demonstração, a Avalanche paga menos juros que a Bola de Neve', () => {
+  const debts = api(createDemoDb(now))('GET', '/debts')
+    .filter(d => d.status === 'ativa')
+    .map(d => ({ id: d.id, total: d.valorTotal, paid: d.valorPago, rate: d.taxaJuros, minPayment: d.pagamentoMinimo }))
+  for (const extra of [0, 200]) {
+    assert.ok(simulatePlan(debts, 'avalanche', extra).interest < simulatePlan(debts, 'snowball', extra).interest)
+  }
 })

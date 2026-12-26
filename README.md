@@ -1,89 +1,150 @@
 # Moneto
 
 [![CI](https://github.com/VictorFLeal/Moneto/actions/workflows/ci.yml/badge.svg)](https://github.com/VictorFLeal/Moneto/actions/workflows/ci.yml)
+![Java 17](https://img.shields.io/badge/Java-17-437291)
+![Spring Boot 3.5](https://img.shields.io/badge/Spring_Boot-3.5-6DB33F)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED)
+![React 19](https://img.shields.io/badge/React-19-149ECA)
 
-Sistema full stack de gestão financeira pessoal, com API REST em Java e Spring Boot e interface em React.
+API REST de gestão financeira em **Java 17 e Spring Boot 3**, com autenticação JWT, PostgreSQL e interface em React.
 
-O projeto nasceu de uma necessidade real: organizar as finanças do dia a dia de um jeito simples, visual e fácil de manter.
-
-## Demonstração
-
-**[Abrir a demonstração](https://moneto-three.vercel.app/demo)**
-
-Abre o sistema com dados fictícios, sem cadastro. Roda só no front-end: uma imitação da API responde no próprio navegador. O back-end completo está na pasta `backend`.
-
-As mudanças ficam só no navegador e somem ao fechar a aba.
-
-## Telas
+**[Abrir a demonstração](https://moneto-three.vercel.app/demo)** · [Ver o código da API](backend/src/main/java/com/moneto) · [Entender a arquitetura](docs/ARQUITETURA.md)
 
 ![Tela inicial com extrato do mês, gráfico do saldo dia a dia, avisos e últimas transações](docs/images/inicio.png)
 
-| Transações | Celular |
+> A demonstração abre sem cadastro e usa dados fictícios. Ela roda só no front-end, com uma imitação da API no navegador. Para usar a API em Java, siga [Como rodar](#como-rodar).
+
+## O que o sistema faz
+
+- **Transações:** receitas, despesas, lançamentos futuros e ganhos fixos que entram sozinhos todo mês
+- **Saldo:** o de hoje separado do previsto para o fim do mês, com gráfico dia a dia
+- **Planejamento:** orçamento por categoria, metas e cofrinho, com avisos perto do limite
+- **Dívidas:** simulação mês a mês com as estratégias Avalanche, Bola de Neve e Híbrida
+- **Modo Empresa:** receitas, despesas e impostos de um negócio
+- **Planos:** a API libera ou bloqueia recursos conforme o plano do usuário
+- **WhatsApp:** lançamento por mensagem, como "gastei 50 no mercado", com OpenAI para frases mais complexas
+
+<details>
+<summary>Ver mais telas</summary>
+
+| Dívidas | Transações | Celular |
+|---|---|---|
+| ![Dívidas com estratégias de quitação](docs/images/dividas.png) | ![Lista de transações com filtros](docs/images/transacoes.png) | ![Tela inicial no celular](docs/images/celular.png) |
+
+</details>
+
+O código do WhatsApp está pronto, mas para funcionar depende de uma conta da Meta e de um modelo de mensagem aprovado. Os planos são demonstrativos: não há cobrança.
+
+## Destaques do back-end
+
+| Problema | Solução | Código |
+|---|---|---|
+| Um usuário trocar o ID na URL e ver dados de outro | Toda busca por ID também filtra pelo dono. Se não for dele, a resposta é 404 | [`TransactionRepository`](backend/src/main/java/com/moneto/repository/TransactionRepository.java) |
+| Token vazado ou senha trocada | Access token de 15 minutos, refresh de 7 dias e versão do token, que derruba as sessões antigas | [`JwtUtil`](backend/src/main/java/com/moneto/security/JwtUtil.java) |
+| Robô testando senhas | BCrypt, bloqueio por 15 minutos após 5 erros e limite de requisições por IP | [`AuthService`](backend/src/main/java/com/moneto/service/AuthService.java) |
+| Dois depósitos ao mesmo tempo no cofrinho | Trava pessimista na linha, dentro de uma transação | [`ReserveRepository`](backend/src/main/java/com/moneto/repository/ReserveRepository.java) |
+| Alguém fingir ser a Meta no webhook | Assinatura HMAC-SHA256 conferida sobre o corpo da requisição | [`WhatsAppSignatureValidator`](backend/src/main/java/com/moneto/security/WhatsAppSignatureValidator.java) |
+| Custo e erros da IA | Regras locais tentam primeiro. A resposta da OpenAI é validada antes de salvar | [`TransactionParserService`](backend/src/main/java/com/moneto/service/TransactionParserService.java) |
+| Erros em formatos diferentes | Um único `@RestControllerAdvice` responde sem expor detalhes internos | [`GlobalExceptionHandler`](backend/src/main/java/com/moneto/exception/GlobalExceptionHandler.java) |
+
+Valores em dinheiro usam `BigDecimal`. O motivo de cada escolha está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+
+## API
+
+| Recurso | Rotas em `/api` |
 |---|---|
-| ![Lista de transações com filtros](docs/images/transacoes.png) | ![Tela inicial no celular](docs/images/celular.png) |
+| Autenticação | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/verify-phone`, `/auth/resend-code` |
+| Transações | `GET` e `POST /transactions`, `PUT` e `DELETE /transactions/{id}`, `GET /transactions/summary` |
+| Cofrinho | CRUD em `/reserves`, `POST /reserves/{id}/deposit` e `/withdraw` |
+| Metas | CRUD em `/goals`, `POST /goals/{id}/add-value` |
+| Ganhos fixos | CRUD em `/recurring-incomes`, `GET /recurring-incomes/upcoming` |
+| Orçamentos e dívidas | CRUD em `/budgets` e `/debts` |
+| Empresa | CRUD em `/business/entries`, `GET /business/summary` |
 
-Os dados das imagens são fictícios.
+Exemplo de lançamento:
 
-## Funcionalidades
+```http
+POST /api/transactions
+Authorization: Bearer <access token>
+Content-Type: application/json
 
-- Cadastro e login com JWT
-- Receitas, despesas e ganhos mensais fixos
-- Categorias e orçamentos
-- Metas financeiras e reservas
-- Controle de dívidas com as estratégias Avalanche, Bola de Neve e Híbrida, com simulação mês a mês
-- Dashboard, relatórios e calendário financeiro
-- Módulo Business para lançamentos de negócios
-- Recursos liberados por plano
-- Saldo de hoje separado do previsto no fim do mês, com gráfico dia a dia
-- Avisos de orçamento, saldo do mês e metas perto do prazo
-- Lançamento por mensagem de WhatsApp, com OpenAI quando a frase é mais complexa
+{
+  "descricao": "Mercado",
+  "valor": 356.70,
+  "tipo": "DESPESA",
+  "categoria": "Alimentação",
+  "data": "2026-12-03"
+}
+```
 
-**Situação da integração com WhatsApp:** o código está pronto, mas depende de uma conta da Meta configurada e de um modelo de mensagem aprovado. Os planos são demonstrativos: não há cobrança.
+Com valor negativo, a validação recusa e diz qual campo está errado:
 
-## Tecnologias
-
-| Parte | Tecnologias |
-|---|---|
-| Back-end | Java 17, Spring Boot 3, Spring Security, Spring Data JPA, Hibernate, Maven |
-| Front-end | React, Vite, React Router, Axios, Lucide |
-| Banco de dados | PostgreSQL |
-| Testes | JUnit 5, Mockito, MockMvc e H2 na API; `node:test` no front-end |
-| Integrações | WhatsApp Cloud API, OpenAI API |
+```json
+{
+  "timestamp": "2026-12-03T10:15:30",
+  "status": 400,
+  "error": "O valor precisa ser maior que zero.",
+  "errors": { "valor": "O valor precisa ser maior que zero." }
+}
+```
 
 ## Arquitetura
 
 ```mermaid
 flowchart LR
-    Web[React] -->|HTTP + JWT| API[API Spring Boot]
-    API --> DB[(PostgreSQL)]
-    API --> OpenAI[OpenAI API]
-    API <--> WA[WhatsApp Cloud API]
+    Web[React] -->|HTTP + JWT| C[Controller]
+    subgraph API[API Spring Boot]
+        C --> S[Service] --> R[Repository]
+    end
+    R --> DB[(PostgreSQL)]
+    S --> OpenAI[OpenAI API]
+    S --> WA[WhatsApp Cloud API]
+    WA -->|webhook assinado| C
 ```
 
 ```
 Moneto/
 ├── backend/             API REST
 │   └── src/main/java/com/moneto/
-│       ├── controller/  rotas da API
+│       ├── controller/  recebe e devolve HTTP
 │       ├── service/     regras de negócio
 │       ├── repository/  acesso ao banco
 │       ├── entity/      tabelas
-│       ├── dto/         dados de entrada e saída
-│       └── security/    JWT e limite de requisições
+│       ├── dto/         dados de entrada e saída, com validação
+│       ├── security/    JWT, limite de requisições e assinatura
+│       ├── exception/   erros do sistema e tradução para HTTP
+│       └── webhook/     mensagens do WhatsApp
 ├── frontend/            interface em React
 └── docker-compose.yml   PostgreSQL para rodar localmente
 ```
 
-## Segurança
+## Tecnologias
 
-- Senhas com BCrypt e bloqueio da conta após 5 erros
-- Access token de 15 minutos e refresh token de 7 dias, invalidados ao trocar a senha
-- Toda consulta filtra pelo dono, então um usuário não alcança dados de outro
-- Limite de requisições por IP nas rotas de autenticação
-- Webhook do WhatsApp com assinatura HMAC conferida
-- Validação dos dados na entrada e erros sem detalhes internos
+| Parte | Tecnologias |
+|---|---|
+| Back-end | Java 17, Spring Boot 3, Spring Security, Spring Data JPA, Hibernate, Bean Validation, Maven |
+| Banco de dados | PostgreSQL 16 |
+| Infraestrutura | Docker Compose para o banco local, GitHub Actions para integração contínua |
+| Testes | JUnit 5, Mockito, MockMvc e H2 na API; `node:test` no front-end |
+| Front-end | React, Vite, React Router, Axios |
+| Integrações | WhatsApp Cloud API, OpenAI API |
 
-Como cada parte funciona e o motivo das escolhas: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+## Testes
+
+```bash
+cd backend
+mvn verify
+```
+
+- **[`ApiSecurityTest`](backend/src/test/java/com/moneto/ApiSecurityTest.java):** chama a API de verdade com MockMvc. Confere que ninguém mexe no lançamento de outro usuário, que trocar a senha derruba os tokens antigos, que o cofrinho não fica negativo e que o webhook só aceita a assinatura da Meta.
+- **[`AuthServiceTest`](backend/src/test/java/com/moneto/service/AuthServiceTest.java):** bloqueio do login e limite de tentativas do código, com Mockito.
+- **[`JwtUtilTest`](backend/src/test/java/com/moneto/security/JwtUtilTest.java):** tipos de token, validade e chave fraca.
+- **[`LocalTransactionParserServiceTest`](backend/src/test/java/com/moneto/service/LocalTransactionParserServiceTest.java):** frases do dia a dia, com testes parametrizados.
+
+No front-end, `npm test` confere o saldo, a simulação das dívidas e a demonstração.
+
+O GitHub Actions roda os testes das duas partes, o lint e o build em cada pull request e em cada envio para a `main`.
 
 ## Como rodar
 
@@ -142,24 +203,19 @@ npm run dev
 
 O app abre em `http://localhost:5173`. Para usar outra API, defina `VITE_API_URL`.
 
-## Testes
+## Próximos passos
 
-API, com um banco em memória:
+- Migrations com Flyway no lugar de `ddl-auto=update`
+- DTOs para categorias, orçamentos e ganhos fixos, que ainda devolvem a entidade
+- Documentação da API com OpenAPI
+- Recuperação de senha por e-mail
 
-```bash
-cd backend
-mvn verify
-```
+## Uso de IA
 
-Front-end, com o cálculo do saldo e a simulação das dívidas:
-
-```bash
-cd frontend
-npm test
-```
-
-O GitHub Actions roda os testes das duas partes, o lint e o build em cada pull request e em cada envio para a `main`.
+Este é um projeto próprio, desenvolvido com apoio do Claude Code para escrever e revisar código, melhorar a interface e criar testes. As mudanças passam por testes automáticos.
 
 ## Autor
 
-Victor Freitas Leal | [GitHub](https://github.com/VictorFLeal) | [LinkedIn](https://www.linkedin.com/in/victorfreitasleal/)
+**Victor Freitas Leal**, desenvolvedor com foco em Java e Spring Boot
+
+[GitHub](https://github.com/VictorFLeal) · [LinkedIn](https://www.linkedin.com/in/victorfreitasleal/) · victorlealdev@gmail.com

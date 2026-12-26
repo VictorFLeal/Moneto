@@ -86,9 +86,11 @@ export function createDemoDb(now = new Date()) {
       { nome: 'Viagem', categoria: 'Viagem', valorAtual: 900, meta: 4000 },
     ]),
     debts: withIds([
-      { nome: 'Cartão', valorTotal: 1800, valorPago: 600, taxaJuros: 8, pagamentoMinimo: 180, vencimento: 'Dia 10', status: 'ativa' },
-      { nome: 'Empréstimo', valorTotal: 3000, valorPago: 900, taxaJuros: 2.5, pagamentoMinimo: 250, vencimento: 'Dia 15', status: 'ativa' },
-      { nome: 'Celular', valorTotal: 900, valorPago: 900, taxaJuros: 0, pagamentoMinimo: 150, vencimento: 'Dia 20', status: 'quitada' },
+      // A menor dívida tem o menor juro, para cada estratégia dar um resultado diferente.
+      { nome: 'Cartão', valorTotal: 2800, valorPago: 600, taxaJuros: 8, pagamentoMinimo: 230, vencimento: 'Dia 10', status: 'ativa' },
+      { nome: 'Empréstimo', valorTotal: 3000, valorPago: 1200, taxaJuros: 2.5, pagamentoMinimo: 200, vencimento: 'Dia 15', status: 'ativa' },
+      { nome: 'Celular', valorTotal: 1200, valorPago: 300, taxaJuros: 1, pagamentoMinimo: 100, vencimento: 'Dia 20', status: 'ativa' },
+      { nome: 'Notebook', valorTotal: 900, valorPago: 900, taxaJuros: 0, pagamentoMinimo: 150, vencimento: 'Dia 5', status: 'quitada' },
     ]),
     business: withIds([
       { descricao: 'Site institucional', tipo: 'RECEITA', categoria: 'Serviços', valor: 2800, data: inDays(now, -12), vencimento: inDays(now, -5), status: 'recebido' },
