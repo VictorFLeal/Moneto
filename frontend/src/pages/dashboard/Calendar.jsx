@@ -211,12 +211,12 @@ export default function Calendar() {
       cursor: 'default',
     },
     daySelected: {
-      background: 'var(--blue)',
-      color: '#fff',
+      background: 'var(--action)',
+      color: 'var(--on-action)',
       fontWeight: 700,
     },
     dayTodayBorder: {
-      border: '1px solid var(--blue)',
+      border: '1px solid var(--action)',
       color: 'var(--white)',
     },
     txDot: {
@@ -291,9 +291,9 @@ export default function Calendar() {
     badge: {
       fontSize: 12,
       fontWeight: 600,
-      color: 'var(--blue-l)',
-      background: 'rgba(53,99,233,0.12)',
-      border: '1px solid rgba(53,99,233,0.2)',
+      color: 'var(--soft)',
+      background: 'var(--tint)',
+      border: '1px solid var(--border-strong)',
       padding: '3px 10px',
       borderRadius: 20,
       whiteSpace: 'nowrap',
@@ -389,7 +389,7 @@ export default function Calendar() {
                     <div
                       style={{
                         ...styles.txValue,
-                        color: isExpense ? 'var(--red)' : 'var(--accent)',
+                        color: isExpense ? 'var(--white)' : 'var(--accent)',
                       }}
                     >
                       {isExpense ? '−' : '+'}{money(t.valor)}
@@ -430,7 +430,7 @@ export default function Calendar() {
                   <div
                     style={{
                       ...styles.txValue,
-                      color: isExpense ? 'var(--red)' : 'var(--accent)',
+                      color: isExpense ? 'var(--white)' : 'var(--accent)',
                     }}
                   >
                     {isExpense ? '−' : '+'}{money(t.valor)}

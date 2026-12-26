@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getDebts, createDebt, updateDebt, deleteDebt } from '../../services/api'
 import useIsMobile from '../../hooks/useIsMobile'
-import { confirmDialog } from '../../components/ui/feedback'
+import { confirmDialog } from '../../components/ui/notify'
 
 const strategies = [
   {
@@ -28,7 +28,7 @@ const strategies = [
     sub: 'Combina Avalanche + Bola de Neve',
     benefit: 'Equilíbrio entre economia e motivação',
     tag: 'Avançado',
-    tagColor: 'var(--blue-l)',
+    tagColor: 'var(--soft)',
     desc: 'Quita dívidas pequenas rapidamente para ganhar motivação, depois foca nas de maior juros. O melhor dos dois mundos.'
   },
 ]
@@ -52,7 +52,6 @@ const tips = [
   },
 ]
 
-const colors = ['#f06a6a', '#f2b155', '#7ea2ff', '#8b5cf6', '#3ecf8e']
 
 function money(value) {
   return Number(value || 0).toLocaleString('pt-BR', {
@@ -84,7 +83,7 @@ function inferCategory(nome) {
   return 'Outros'
 }
 
-function mapDebtFromApi(d, index) {
+function mapDebtFromApi(d) {
   return {
     id: d.id,
     name: d.nome || 'Dívida sem nome',
@@ -95,7 +94,7 @@ function mapDebtFromApi(d, index) {
     due: d.vencimento || 'Dia 10',
     status: d.status || 'ativa',
     category: inferCategory(d.nome),
-    color: colors[index % colors.length],
+    color: 'var(--soft)',
   }
 }
 
@@ -348,7 +347,7 @@ export default function Debts() {
       width: 34,
       height: 34,
       border: '3px solid rgba(255,255,255,0.08)',
-      borderTopColor: 'var(--blue)',
+      borderTopColor: 'var(--action)',
       borderRadius: '50%',
       animation: 'spin 0.8s linear infinite',
     },
@@ -365,8 +364,8 @@ export default function Debts() {
       backdropFilter: 'blur(10px)',
     },
     debtModeCard: {
-      background: debtMode ? 'rgba(244,124,124,0.08)' : 'rgba(255,255,255,0.08)',
-      border: debtMode ? '1px solid rgba(244,124,124,0.25)' : '1px solid rgba(255,255,255,0.25)',
+      background: debtMode ? 'color-mix(in srgb, var(--accent) 8%, transparent)' : 'rgba(255,255,255,0.08)',
+      border: debtMode ? '1px solid color-mix(in srgb, var(--accent) 25%, transparent)' : '1px solid rgba(255,255,255,0.25)',
       borderRadius: 16,
       padding: isMobile ? 16 : 18,
       marginBottom: 20,
@@ -377,8 +376,8 @@ export default function Debts() {
       gap: 14,
     },
     debtModeBtn: {
-      background: debtMode ? 'var(--red)' : 'var(--blue)',
-      color: '#fff',
+      background: 'var(--action)',
+      color: 'var(--on-action)',
       border: 'none',
       borderRadius: 9,
       padding: '9px 16px',
@@ -494,7 +493,7 @@ export default function Debts() {
       width: 36,
       height: 36,
       borderRadius: 10,
-      background: 'rgba(53,99,233,0.15)',
+      background: 'var(--tint)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -507,7 +506,7 @@ export default function Debts() {
       lineHeight: 1.5,
       marginTop: 6,
       padding: 8,
-      background: 'rgba(53,99,233,0.08)',
+      background: 'var(--tint)',
       borderRadius: 8,
     },
     radio: {
@@ -518,13 +517,13 @@ export default function Debts() {
       alignItems: 'center',
       justifyContent: 'center',
       fontSize: 10,
-      color: '#fff',
+      color: 'var(--on-action)',
       flexShrink: 0,
     },
     projection: {
       padding: 14,
-      background: debtMode ? 'rgba(244,124,124,0.06)' : 'rgba(62,207,142,0.06)',
-      border: debtMode ? '1px solid rgba(244,124,124,0.16)' : '1px solid rgba(62,207,142,0.15)',
+      background: 'color-mix(in srgb, var(--accent) 6%, transparent)',
+      border: '1px solid color-mix(in srgb, var(--accent) 15%, transparent)',
       borderRadius: 10,
     },
     input: {
@@ -540,8 +539,8 @@ export default function Debts() {
     },
     primaryBtn: {
       flex: 1,
-      background: 'var(--blue)',
-      color: '#fff',
+      background: 'var(--action)',
+      color: 'var(--on-action)',
       border: 'none',
       borderRadius: 9,
       padding: 10,
@@ -560,8 +559,8 @@ export default function Debts() {
       cursor: 'pointer',
     },
     smallPrimaryBtn: {
-      background: 'var(--blue)',
-      color: '#fff',
+      background: 'var(--action)',
+      color: 'var(--on-action)',
       border: 'none',
       borderRadius: 9,
       padding: '7px 14px',
@@ -573,7 +572,7 @@ export default function Debts() {
     miniBtn: {
       background: 'rgba(255,255,255,0.12)',
       border: '1px solid rgba(255,255,255,0.25)',
-      color: 'var(--blue-l)',
+      color: 'var(--soft)',
       borderRadius: 8,
       padding: '7px 10px',
       fontSize: 11,
@@ -581,8 +580,8 @@ export default function Debts() {
       cursor: 'pointer',
     },
     dangerMiniBtn: {
-      background: 'rgba(244,124,124,0.10)',
-      border: '1px solid rgba(244,124,124,0.25)',
+      background: 'color-mix(in srgb, var(--red) 10%, transparent)',
+      border: '1px solid color-mix(in srgb, var(--red) 25%, transparent)',
       color: 'var(--red)',
       borderRadius: 8,
       padding: '7px 10px',
@@ -669,7 +668,7 @@ export default function Debts() {
       width: 42,
       height: 42,
       borderRadius: 12,
-      background: 'rgba(53,99,233,0.15)',
+      background: 'var(--tint)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -677,14 +676,14 @@ export default function Debts() {
       flexShrink: 0,
     },
     aiCard: {
-      background: 'linear-gradient(135deg, rgba(53,99,233,0.1), rgba(62,207,142,0.05))',
-      border: '1px solid rgba(53,99,233,0.2)',
+      background: 'var(--card)',
+      border: '1px solid var(--border-strong)',
       borderRadius: 16,
       padding: isMobile ? 16 : 20,
     },
     paidCard: {
-      background: 'rgba(62,207,142,0.06)',
-      border: '1px solid rgba(62,207,142,0.14)',
+      background: 'color-mix(in srgb, var(--accent) 6%, transparent)',
+      border: '1px solid color-mix(in srgb, var(--accent) 14%, transparent)',
       borderRadius: 12,
       padding: 14,
       marginBottom: 10,
@@ -731,8 +730,8 @@ export default function Debts() {
       {(error || success) && (
         <div style={{
           ...styles.toast,
-          background: success ? 'rgba(62,207,142,0.10)' : 'rgba(244,124,124,0.10)',
-          border: success ? '1px solid rgba(62,207,142,0.25)' : '1px solid rgba(244,124,124,0.25)',
+          background: success ? 'color-mix(in srgb, var(--accent) 10%, transparent)' : 'color-mix(in srgb, var(--red) 10%, transparent)',
+          border: success ? '1px solid color-mix(in srgb, var(--accent) 25%, transparent)' : '1px solid color-mix(in srgb, var(--red) 25%, transparent)',
           color: success ? 'var(--accent)' : 'var(--red)',
         }}>
           {success || error}
@@ -761,7 +760,7 @@ export default function Debts() {
           {
             label: 'Total em dívidas',
             value: `R$ ${money(totalLeft)}`,
-            color: 'var(--red)',
+            color: 'var(--white)',
             sub: `de R$ ${money(totalDebt)} ativas`,
           },
           {
@@ -779,7 +778,7 @@ export default function Debts() {
           {
             label: 'Mínimo mensal',
             value: `R$ ${money(totalMin)}`,
-            color: 'var(--blue-l)',
+            color: 'var(--soft)',
             sub: 'pagamento mínimo total',
           },
         ].map(s => (
@@ -805,7 +804,7 @@ export default function Debts() {
           <div style={{
             height: '100%',
             width: `${totalPct}%`,
-            background: debtMode ? 'linear-gradient(90deg, var(--red), var(--accent2))' : 'linear-gradient(90deg, var(--blue), var(--accent))',
+            background: 'var(--accent)',
             borderRadius: 5,
             transition: 'width 0.6s ease',
           }} />
@@ -823,8 +822,8 @@ export default function Debts() {
             key={t.id}
             style={{
               ...styles.tab,
-              color: activeTab === t.id ? '#fff' : 'var(--muted)',
-              background: activeTab === t.id ? 'var(--blue)' : 'transparent',
+              color: activeTab === t.id ? 'var(--on-action)' : 'var(--muted)',
+              background: activeTab === t.id ? 'var(--action)' : 'transparent',
               fontWeight: activeTab === t.id ? 600 : 400,
             }}
             onClick={() => setActiveTab(t.id)}
@@ -883,8 +882,8 @@ export default function Debts() {
                   key={s.id}
                   style={{
                     ...styles.stratCard,
-                    border: `1px solid ${strategy === s.id ? 'var(--blue)' : 'var(--border)'}`,
-                    background: strategy === s.id ? 'rgba(53,99,233,0.1)' : 'var(--bg3)',
+                    border: `1px solid ${strategy === s.id ? 'var(--action)' : 'var(--border)'}`,
+                    background: strategy === s.id ? 'var(--tint)' : 'var(--bg3)',
                   }}
                   onClick={() => setStrategy(s.id)}
                 >
@@ -897,8 +896,8 @@ export default function Debts() {
                           fontSize: 10,
                           fontWeight: 700,
                           color: s.tagColor,
-                          background: s.tagColor + '22',
-                          border: `1px solid ${s.tagColor}44`,
+                          background: `color-mix(in srgb, ${s.tagColor} 13%, transparent)`,
+                          border: `1px solid color-mix(in srgb, ${s.tagColor} 27%, transparent)`,
                           padding: '2px 8px',
                           borderRadius: 20,
                         }}>
@@ -917,8 +916,8 @@ export default function Debts() {
 
                     <div style={{
                       ...styles.radio,
-                      border: `2px solid ${strategy === s.id ? 'var(--blue)' : 'var(--border)'}`,
-                      background: strategy === s.id ? 'var(--blue)' : 'transparent',
+                      border: `2px solid ${strategy === s.id ? 'var(--action)' : 'var(--border)'}`,
+                      background: strategy === s.id ? 'var(--action)' : 'transparent',
                     }}>
                       {strategy === s.id ? '✓' : ''}
                     </div>
@@ -939,12 +938,12 @@ export default function Debts() {
               </div>
 
               <div style={styles.projection}>
-                <div style={{ fontSize: 13, color: debtMode ? 'var(--red)' : 'var(--accent)', fontWeight: 600, marginBottom: 6 }}>
+                <div style={{ fontSize: 13, color: 'var(--accent)', fontWeight: 600, marginBottom: 6 }}>
                   Projeção com R$ {money(effectiveExtra)}/mês extra:
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.7 }}>
                   Ficarás livre das dívidas em <strong style={{ color: 'var(--white)' }}>{monthsToFree} meses</strong><br />
-                  Economia estimada em juros: <strong style={{ color: debtMode ? 'var(--red)' : 'var(--accent)' }}>R$ {money(effectiveExtra * monthsToFree * 0.08)}</strong><br />
+                  Economia estimada em juros: <strong style={{ color: 'var(--accent)' }}>R$ {money(effectiveExtra * monthsToFree * 0.08)}</strong><br />
                   Pagamento total por mês: <strong style={{ color: 'var(--white)' }}>R$ {money(totalMin + effectiveExtra)}</strong>
                 </div>
               </div>
@@ -968,13 +967,13 @@ export default function Debts() {
                   key={d.id}
                   style={{
                     ...styles.card,
-                    borderLeft: `3px solid ${debtMode ? 'var(--red)' : d.color}`,
-                    background: debtMode ? 'rgba(244,124,124,0.04)' : 'var(--card)',
+                    borderLeft: `3px solid ${debtMode ? 'var(--accent)' : d.color}`,
+                    background: 'var(--card)',
                     marginBottom: 10,
                   }}
                 >
                   <div style={{ ...styles.debtHeader, flexDirection: isMobile ? 'column' : 'row', alignItems: isMobile ? 'flex-start' : 'center' }}>
-                    <div style={{ ...styles.rank, background: d.color + '22', border: `1px solid ${d.color}44` }}>{i + 1}</div>
+                    <div style={{ ...styles.rank, background: 'var(--tint)', border: '1px solid var(--border-strong)' }}>{i + 1}</div>
 
                     <div style={styles.debtInfo}>
                       <div style={{ fontSize: 13, fontWeight: 600 }}>{d.name}</div>
@@ -984,7 +983,7 @@ export default function Debts() {
                     </div>
 
                     <div style={styles.debtRight}>
-                      <div style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 800, color: debtMode ? 'var(--red)' : d.color }}>
+                      <div style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 800, color: d.color }}>
                         R$ {money(remaining)}
                       </div>
                       <div style={{ fontSize: 11, color: 'var(--muted)' }}>Mín: R$ {money(d.minPayment)}</div>
@@ -992,7 +991,7 @@ export default function Debts() {
                   </div>
 
                   <div style={{ height: 6, background: 'rgba(255,255,255,0.1)', borderRadius: 3, overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${pct}%`, background: debtMode ? 'var(--red)' : d.color, borderRadius: 3 }} />
+                    <div style={{ height: '100%', width: `${pct}%`, background: debtMode ? 'var(--accent)' : d.color, borderRadius: 3 }} />
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 5, fontSize: 11, color: 'var(--muted)', gap: 10 }}>
@@ -1001,7 +1000,7 @@ export default function Debts() {
                   </div>
 
                   {(i === 0 || debtMode) && (
-                    <div style={{ marginTop: 8, fontSize: 11, color: debtMode ? 'var(--red)' : 'var(--accent)', fontWeight: 700 }}>
+                    <div style={{ marginTop: 8, fontSize: 11, color: 'var(--accent)', fontWeight: 700 }}>
                       {debtMode
                         ? 'FOCO TOTAL — prioridade no modo sair da dívida'
                         : `Foco aqui primeiro — estratégia ${strategies.find(s => s.id === strategy)?.title}`}
@@ -1080,7 +1079,7 @@ export default function Debts() {
                   </div>
 
                   <div style={{ textAlign: isMobile ? 'left' : 'right' }}>
-                    <div style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 700, color: debtMode ? 'var(--red)' : 'var(--accent)' }}>{months} meses</div>
+                    <div style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 700, color: 'var(--accent)' }}>{months} meses</div>
                     <div style={{ fontSize: 12, color: 'var(--muted)' }}>Poupa R$ {money(saved)} em juros</div>
                   </div>
                 </div>
@@ -1102,7 +1101,7 @@ export default function Debts() {
                 <div key={d.id} style={styles.rowColumn}>
                   <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>{d.name}</div>
                   <div style={{ display: 'flex', gap: 16, fontSize: 12, flexWrap: 'wrap' }}>
-                    <span style={{ color: 'var(--red)' }}>Atual: {d.rate}% a.m.</span>
+                    <span style={{ color: 'var(--soft)' }}>Atual: {d.rate}% a.m.</span>
                     <span style={{ color: 'var(--accent)' }}>Negociado: {newRate.toFixed(1)}% a.m.</span>
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--accent)', marginTop: 4 }}>
@@ -1135,9 +1134,9 @@ export default function Debts() {
               <strong style={{ color: 'var(--white)' }}>
                 {strategies.find(s => s.id === strategy)?.title}
               </strong>.
-              {' '}O foco principal deve ser <strong style={{ color: debtMode ? 'var(--red)' : 'var(--accent)' }}>{sorted[0]?.name}</strong>,
+              {' '}O foco principal deve ser <strong style={{ color: 'var(--accent)' }}>{sorted[0]?.name}</strong>,
               pois ela aparece como a prioridade pela estratégia escolhida. Com R$ {money(effectiveExtra)} extras por mês,
-              a previsão atual é quitar tudo em <strong style={{ color: debtMode ? 'var(--red)' : 'var(--accent)' }}>{monthsToFree} meses</strong>.
+              a previsão atual é quitar tudo em <strong style={{ color: 'var(--accent)' }}>{monthsToFree} meses</strong>.
             </p>
           </div>
         </div>
@@ -1161,7 +1160,7 @@ export default function Debts() {
                 </div>
 
                 <div style={{ height: 7, background: 'rgba(255,255,255,0.1)', borderRadius: 4, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${pct}%`, background: debtMode ? 'linear-gradient(90deg, var(--red), var(--accent2))' : 'linear-gradient(90deg, var(--blue), var(--accent))', borderRadius: 4 }} />
+                  <div style={{ height: '100%', width: `${pct}%`, background: 'var(--accent)', borderRadius: 4 }} />
                 </div>
 
                 <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>{pct}% quitado</div>

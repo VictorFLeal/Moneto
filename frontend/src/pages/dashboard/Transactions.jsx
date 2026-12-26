@@ -3,7 +3,7 @@ import { Pencil, Search, Trash2 } from 'lucide-react'
 import { deleteTransaction, getTransactions } from '../../services/api'
 import TransactionItem from '../../components/TransactionItem'
 import TransactionModal from '../../components/TransactionModal'
-import { confirmDialog, toast } from '../../components/ui/feedback'
+import { confirmDialog, toast } from '../../components/ui/notify'
 import { inPeriod, sum } from '../../utils/finance'
 import { errorMessage, formatMoney } from '../../utils/format'
 

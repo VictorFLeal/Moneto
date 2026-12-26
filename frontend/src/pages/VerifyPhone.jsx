@@ -100,32 +100,10 @@ export default function VerifyPhone() {
       overflowX: 'hidden',
       position: 'relative',
     },
-    blob1: {
-      position: 'fixed',
-      width: isMobile ? 360 : 600,
-      height: isMobile ? 360 : 600,
-      borderRadius: '50%',
-      background: 'radial-gradient(circle, rgba(26,75,204,0.25) 0%, transparent 70%)',
-      top: -160,
-      left: -160,
-      filter: 'blur(120px)',
-      pointerEvents: 'none',
-    },
-    blob2: {
-      position: 'fixed',
-      width: isMobile ? 300 : 420,
-      height: isMobile ? 300 : 420,
-      borderRadius: '50%',
-      background: 'radial-gradient(circle, rgba(62,207,142,0.08) 0%, transparent 70%)',
-      bottom: -120,
-      right: -100,
-      filter: 'blur(100px)',
-      pointerEvents: 'none',
-    },
     card: {
       width: '100%',
       maxWidth: 430,
-      background: 'rgba(20,25,34,0.72)',
+      background: 'var(--card)',
       border: '1px solid rgba(255,255,255,0.14)',
       borderRadius: 20,
       padding: isMobile ? '24px 18px' : '32px 28px',
@@ -148,7 +126,7 @@ export default function VerifyPhone() {
       width: 64,
       height: 64,
       borderRadius: '50%',
-      background: 'rgba(53,99,233,0.12)',
+      background: 'var(--tint)',
       border: '1px solid rgba(255,255,255,0.22)',
       display: 'flex',
       alignItems: 'center',
@@ -179,7 +157,7 @@ export default function VerifyPhone() {
       fontSize: 12,
       fontWeight: 600,
       letterSpacing: 0.3,
-      color: 'rgba(240,246,255,0.6)',
+      color: 'var(--muted)',
       marginBottom: 8,
     },
     input: {
@@ -210,8 +188,8 @@ export default function VerifyPhone() {
     },
     primaryBtn: {
       width: '100%',
-      background: 'var(--blue)',
-      color: '#fff',
+      background: 'var(--action)',
+      color: 'var(--on-action)',
       border: 'none',
       borderRadius: 10,
       padding: 14,
@@ -228,7 +206,7 @@ export default function VerifyPhone() {
       border: '1px solid rgba(255,255,255,0.18)',
       borderRadius: 10,
       padding: 12,
-      color: timer > 0 ? 'var(--muted)' : 'var(--blue-l)',
+      color: timer > 0 ? 'var(--muted)' : 'var(--soft)',
       fontSize: 14,
       fontWeight: 600,
       cursor: timer > 0 || resending ? 'not-allowed' : 'pointer',
@@ -236,8 +214,8 @@ export default function VerifyPhone() {
     },
     alertSuccess: {
       marginTop: 16,
-      background: 'rgba(62,207,142,0.08)',
-      border: '1px solid rgba(62,207,142,0.22)',
+      background: 'color-mix(in srgb, var(--accent) 8%, transparent)',
+      border: '1px solid color-mix(in srgb, var(--accent) 22%, transparent)',
       color: 'var(--accent)',
       borderRadius: 10,
       padding: 12,
@@ -247,8 +225,8 @@ export default function VerifyPhone() {
     },
     alertError: {
       marginTop: 16,
-      background: 'rgba(244,124,124,0.08)',
-      border: '1px solid rgba(244,124,124,0.22)',
+      background: 'color-mix(in srgb, var(--red) 8%, transparent)',
+      border: '1px solid color-mix(in srgb, var(--red) 22%, transparent)',
       color: 'var(--red)',
       borderRadius: 10,
       padding: 12,
@@ -263,7 +241,7 @@ export default function VerifyPhone() {
       color: 'var(--muted)',
     },
     link: {
-      color: 'var(--blue-l)',
+      color: 'var(--soft)',
       fontWeight: 600,
       textDecoration: 'none',
     },
@@ -304,7 +282,6 @@ export default function VerifyPhone() {
               }}
               placeholder="000000"
               inputMode="numeric"
-              maxLength={6}
             />
           </div>
 
@@ -339,12 +316,12 @@ export default function VerifyPhone() {
 
       <style>{`
         input::placeholder {
-          color: rgba(122,154,191,0.35);
+          color: var(--muted);
         }
 
         input:focus {
-          border-color: rgba(53,99,233,0.45) !important;
-          box-shadow: 0 0 0 3px rgba(53,99,233,0.1) !important;
+          border-color: var(--border-strong) !important;
+          box-shadow: 0 0 0 3px var(--tint) !important;
         }
       `}</style>
     </div>

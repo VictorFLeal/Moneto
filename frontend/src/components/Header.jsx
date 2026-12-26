@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom'
 import { Menu, Plus } from 'lucide-react'
-import { getUser } from '../utils/session'
+import { formatMonth } from '../utils/format'
 
 const titles = {
   '/dashboard/chat': 'Assistente',
@@ -15,21 +15,13 @@ const titles = {
   '/dashboard/business': 'Modo Empresa',
 }
 
-function greeting() {
-  const hour = new Date().getHours()
-  if (hour >= 5 && hour < 12) return 'Bom dia'
-  if (hour >= 12 && hour < 18) return 'Boa tarde'
-  return 'Boa noite'
-}
-
 export default function Header({ onAddTx, onMenuClick }) {
   const { pathname } = useLocation()
-  const { nome } = getUser()
-  const title = titles[pathname] || (nome ? `${greeting()}, ${nome}` : greeting())
+  const title = titles[pathname] || formatMonth()
 
   return (
     <header className="app-header">
-      <button type="button" className="icon-btn only-mobile" onClick={onMenuClick} aria-label="Abrir menu"><Menu size={20} /></button>
+      <button type="button" className="icon-btn only-mobile" onClick={onMenuClick} aria-label="Abrir menu"><Menu size={18} /></button>
       <h1>{title}</h1>
       <button type="button" className="btn btn-primary" onClick={onAddTx}>
         <Plus size={18} /> <span className="hide-mobile">Nova transação</span>

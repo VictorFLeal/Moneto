@@ -4,7 +4,7 @@ import { register } from '../services/api'
 import { errorMessage } from '../utils/format'
 import { saveSession } from '../utils/session'
 import useIsMobile from '../hooks/useIsMobile'
-import { toast } from '../components/ui/feedback'
+import { toast } from '../components/ui/notify'
 
 const plans = [
   {
@@ -25,9 +25,9 @@ const plans = [
       'Sem histórico completo',
       'Sem IA'
     ],
-    color: '#3ecf8e',
-    border: 'rgba(62,207,142,0.3)',
-    glow: 'rgba(62,207,142,0.08)',
+    color: 'var(--accent)',
+    border: 'color-mix(in srgb, var(--accent) 45%, transparent)',
+    glow: 'color-mix(in srgb, var(--accent) 6%, var(--card))',
   },
   {
     id: 'essencial',
@@ -44,9 +44,9 @@ const plans = [
       'Relatórios básicos'
     ],
     limits: [],
-    color: '#7ea2ff',
-    border: 'rgba(255,255,255,0.3)',
-    glow: 'rgba(255,255,255,0.08)',
+    color: 'var(--accent)',
+    border: 'color-mix(in srgb, var(--accent) 45%, transparent)',
+    glow: 'color-mix(in srgb, var(--accent) 6%, var(--card))',
   },
   {
     id: 'pro',
@@ -64,9 +64,9 @@ const plans = [
       'Relatórios avançados'
     ],
     limits: [],
-    color: '#a855f7',
-    border: 'rgba(168,85,247,0.4)',
-    glow: 'rgba(168,85,247,0.1)',
+    color: 'var(--accent)',
+    border: 'color-mix(in srgb, var(--accent) 45%, transparent)',
+    glow: 'color-mix(in srgb, var(--accent) 6%, var(--card))',
     highlight: true,
   },
   {
@@ -84,9 +84,9 @@ const plans = [
       'Contas a pagar e receber'
     ],
     limits: [],
-    color: '#f2b155',
-    border: 'rgba(242,177,85,0.3)',
-    glow: 'rgba(242,177,85,0.08)',
+    color: 'var(--accent)',
+    border: 'color-mix(in srgb, var(--accent) 45%, transparent)',
+    glow: 'color-mix(in srgb, var(--accent) 6%, var(--card))',
   },
 ]
 
@@ -214,11 +214,11 @@ export default function Register() {
 
     return [
       { pct: 0, color: 'transparent', text: '', label: '' },
-      { pct: 25, color: '#f06a6a', text: 'Fraca', label: 'Use letras maiúsculas, números e símbolos' },
-      { pct: 50, color: '#fbbf24', text: 'Razoável', label: 'Adicione mais variedade' },
-      { pct: 75, color: '#7ea2ff', text: 'Boa', label: 'Quase perfeita!' },
-      { pct: 100, color: '#3ecf8e', text: 'Forte', label: 'Excelente segurança!' },
-    ][pw.length === 0 ? 0 : s] || { pct: 25, color: '#f06a6a', text: 'Fraca', label: '' }
+      { pct: 25, color: 'var(--red)', text: 'Fraca', label: 'Use letras maiúsculas, números e símbolos' },
+      { pct: 50, color: 'var(--accent2)', text: 'Razoável', label: 'Adicione mais variedade' },
+      { pct: 75, color: 'var(--soft)', text: 'Boa', label: 'Quase perfeita!' },
+      { pct: 100, color: 'var(--accent)', text: 'Forte', label: 'Excelente segurança!' },
+    ][pw.length === 0 ? 0 : s] || { pct: 25, color: 'var(--red)', text: 'Fraca', label: '' }
   }
 
   const strength = pwStrength(form.senha)
@@ -237,33 +237,6 @@ export default function Register() {
       overflowX: 'hidden',
       overflowY: 'auto',
       boxSizing: 'border-box',
-    },
-    bgLayer: {
-      position: 'fixed',
-      inset: 0,
-      pointerEvents: 'none',
-      zIndex: 0,
-      overflow: 'hidden',
-    },
-    blob1: {
-      position: 'absolute',
-      width: isMobile ? 360 : 600,
-      height: isMobile ? 360 : 600,
-      borderRadius: '50%',
-      background: 'radial-gradient(circle, rgba(26,75,204,0.25) 0%, transparent 70%)',
-      top: isMobile ? -140 : -200,
-      left: isMobile ? -160 : -100,
-      filter: 'blur(120px)',
-    },
-    blob2: {
-      position: 'absolute',
-      width: isMobile ? 280 : 400,
-      height: isMobile ? 280 : 400,
-      borderRadius: '50%',
-      background: 'radial-gradient(circle, rgba(62,207,142,0.08) 0%, transparent 70%)',
-      bottom: -100,
-      right: -80,
-      filter: 'blur(100px)',
     },
     wrapper: {
       width: '100%',
@@ -322,7 +295,7 @@ export default function Register() {
       flexShrink: 0,
     },
     card: {
-      background: 'rgba(20,25,34,0.7)',
+      background: 'var(--card)',
       border: '1px solid rgba(255,255,255,0.12)',
       borderRadius: 20,
       padding: isMobile ? '22px 16px' : '32px 28px',
@@ -347,7 +320,7 @@ export default function Register() {
       fontSize: 12,
       fontWeight: 600,
       letterSpacing: 0.3,
-      color: 'rgba(240,246,255,0.6)',
+      color: 'var(--muted)',
       marginBottom: 8,
     },
     input: {
@@ -382,7 +355,7 @@ export default function Register() {
       transform: 'translateY(-50%)',
       background: 'none',
       border: 'none',
-      color: 'rgba(122,154,191,0.6)',
+      color: 'var(--muted)',
       cursor: 'pointer',
       padding: 4,
       display: 'flex',
@@ -393,14 +366,14 @@ export default function Register() {
     },
     errorMsg: {
       fontSize: 12,
-      color: '#f06a6a',
+      color: 'var(--red)',
       marginTop: 6,
       display: 'block',
     },
     btnPrimary: {
       width: '100%',
-      background: 'var(--blue)',
-      color: '#fff',
+      background: 'var(--action)',
+      color: 'var(--on-action)',
       border: 'none',
       borderRadius: 10,
       padding: '14px',
@@ -480,8 +453,8 @@ export default function Register() {
         width: 80,
         height: 80,
         borderRadius: '50%',
-        background: 'rgba(62,207,142,0.1)',
-        border: '1px solid rgba(62,207,142,0.3)',
+        background: 'color-mix(in srgb, var(--accent) 10%, transparent)',
+        border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -500,8 +473,6 @@ export default function Register() {
 
   return (
     <div style={styles.page}>
-      <div style={styles.bgLayer}>
-      </div>
 
       <div style={styles.wrapper}>
         <div style={styles.logo}>
@@ -514,7 +485,7 @@ export default function Register() {
           </h1>
           <p style={{ color: 'var(--muted)', fontSize: 14, margin: 0 }}>
             Já tem conta?{' '}
-            <Link to="/login" style={{ color: 'var(--blue-l)', fontWeight: 600, textDecoration: 'none' }}>
+            <Link to="/login" style={{ color: 'var(--soft)', fontWeight: 600, textDecoration: 'none' }}>
               Fazer login
             </Link>
           </p>
@@ -539,10 +510,10 @@ export default function Register() {
                     fontSize: 13,
                     fontWeight: 700,
                     flexShrink: 0,
-                    background: isDone ? 'rgba(62,207,142,0.15)' : isActive ? 'var(--blue)' : 'rgba(255,255,255,0.04)',
-                    border: `1.5px solid ${isDone ? 'rgba(62,207,142,0.5)' : isActive ? 'var(--blue)' : 'rgba(255,255,255,0.1)'}`,
-                    color: isDone ? '#3ecf8e' : isActive ? '#fff' : 'var(--muted)',
-                    boxShadow: isActive ? '0 0 20px rgba(53,99,233,0.4)' : 'none',
+                    background: isDone ? 'color-mix(in srgb, var(--accent) 15%, transparent)' : isActive ? 'var(--action)' : 'rgba(255,255,255,0.04)',
+                    border: `1.5px solid ${isDone ? 'color-mix(in srgb, var(--accent) 50%, transparent)' : isActive ? 'var(--action)' : 'rgba(255,255,255,0.1)'}`,
+                    color: isDone ? 'var(--accent)' : isActive ? 'var(--on-action)' : 'var(--muted)',
+                    boxShadow: 'none',
                     transition: 'all 0.3s ease',
                   }}>
                     {isDone ? <CheckIcon /> : n}
@@ -550,7 +521,7 @@ export default function Register() {
 
                   <span style={{
                     fontSize: 11,
-                    color: isActive ? 'var(--white)' : isDone ? '#3ecf8e' : 'var(--muted)',
+                    color: isActive ? 'var(--white)' : isDone ? 'var(--accent)' : 'var(--muted)',
                     fontWeight: isActive ? 600 : 400,
                     whiteSpace: 'nowrap',
                   }}>
@@ -561,7 +532,7 @@ export default function Register() {
                 {i < stepLabels.length - 1 && (
                   <div style={{
                     ...styles.stepLine,
-                    background: step > n ? 'rgba(62,207,142,0.4)' : 'rgba(255,255,255,0.06)',
+                    background: step > n ? 'color-mix(in srgb, var(--accent) 40%, transparent)' : 'rgba(255,255,255,0.06)',
                   }} />
                 )}
               </div>
@@ -631,9 +602,9 @@ export default function Register() {
                     ...styles.input,
                     paddingRight: 48,
                     borderColor: errors.senha
-                      ? 'rgba(244,124,124,0.5)'
+                      ? 'color-mix(in srgb, var(--red) 50%, transparent)'
                       : form.senha && strength.pct === 100
-                        ? 'rgba(62,207,142,0.3)'
+                        ? 'color-mix(in srgb, var(--accent) 30%, transparent)'
                         : 'var(--border)',
                   }}
                 />
@@ -698,9 +669,9 @@ export default function Register() {
                     ...styles.input,
                     paddingRight: 48,
                     borderColor: errors.confirma
-                      ? 'rgba(244,124,124,0.5)'
+                      ? 'color-mix(in srgb, var(--red) 50%, transparent)'
                       : form.confirma && form.confirma === form.senha
-                        ? 'rgba(62,207,142,0.3)'
+                        ? 'color-mix(in srgb, var(--accent) 30%, transparent)'
                         : 'var(--border)',
                   }}
                 />
@@ -720,7 +691,7 @@ export default function Register() {
                     right: 48,
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    color: '#3ecf8e',
+                    color: 'var(--accent)',
                   }}>
                     <CheckIcon />
                   </div>
@@ -750,9 +721,9 @@ export default function Register() {
                   onClick={() => setSelectedPlan(p.id)}
                   style={{
                     ...styles.planCard,
-                    background: selectedPlan === p.id ? p.glow : 'rgba(20,25,34,0.6)',
+                    background: selectedPlan === p.id ? p.glow : 'var(--card)',
                     border: `1.5px solid ${selectedPlan === p.id ? p.border : 'rgba(255,255,255,0.06)'}`,
-                    boxShadow: selectedPlan === p.id ? `0 0 40px ${p.glow}` : 'none',
+                    boxShadow: 'none',
                   }}
                 >
                   {p.tag && (
@@ -761,8 +732,8 @@ export default function Register() {
                       top: -12,
                       left: '50%',
                       transform: 'translateX(-50%)',
-                      background: p.highlight ? p.color : 'rgba(20,25,34,0.9)',
-                      color: p.highlight ? '#fff' : p.color,
+                      background: p.highlight ? p.color : 'var(--card)',
+                      color: p.highlight ? 'var(--on-action)' : p.color,
                       border: `1px solid ${p.border}`,
                       fontSize: 10,
                       fontWeight: 700,
@@ -788,7 +759,7 @@ export default function Register() {
                       transition: 'all 0.2s',
                     }}>
                       {selectedPlan === p.id && (
-                        <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#fff' }} />
+                        <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--on-action)' }} />
                       )}
                     </div>
                   </div>
@@ -828,7 +799,7 @@ export default function Register() {
                         <span style={{ color: p.color, flexShrink: 0, marginTop: 1 }}>
                           <CheckIcon />
                         </span>
-                        <span style={{ fontSize: 11, color: 'rgba(240,246,255,0.7)', lineHeight: 1.4 }}>
+                        <span style={{ fontSize: 11, color: 'var(--muted)', lineHeight: 1.4 }}>
                           {f}
                         </span>
                       </div>
@@ -864,11 +835,11 @@ export default function Register() {
 
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
-        input::placeholder { color: rgba(122,154,191,0.4); }
-        select option { background: #1a1f2a; }
+        input::placeholder { color: var(--muted); }
+        select option { background: var(--bg3); }
         input:focus, select:focus {
-          border-color: rgba(53,99,233,0.45) !important;
-          box-shadow: 0 0 0 3px rgba(53,99,233,0.1) !important;
+          border-color: var(--border-strong) !important;
+          box-shadow: 0 0 0 3px var(--tint) !important;
         }
       `}</style>
     </div>
@@ -886,7 +857,7 @@ function InputField({ label, type = 'text', placeholder, value, onChange, error,
         onChange={e => onChange(e.target.value)}
         style={{
           ...styles.input,
-          borderColor: error ? 'rgba(244,124,124,0.5)' : 'var(--border)',
+          borderColor: error ? 'color-mix(in srgb, var(--red) 50%, transparent)' : 'var(--border)',
         }}
       />
       {error && <span style={styles.errorMsg}>{error}</span>}

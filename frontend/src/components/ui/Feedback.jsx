@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { setFeedbackListener } from './feedback'
+import { setFeedbackListener } from './notify'
 import Modal from './Modal'
 
 export default function Feedback() {

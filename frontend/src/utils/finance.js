@@ -27,6 +27,35 @@ export function expensesByCategory(transactions) {
     .sort((a, b) => b.total - a.total)
 }
 
+// Mostra as maiores categorias e soma o resto em "Outras", para a lista sempre fechar com o total.
+export function topCategories(categories, limit = 5) {
+  if (categories.length <= limit + 1) return categories
+  const rest = categories.slice(limit).reduce((total, c) => total + c.total, 0)
+  return [...categories.slice(0, limit), { categoria: 'Outras', total: rest }]
+}
+
+// Reconstrói o mês a partir do saldo atual: desconta o que foi lançado e volta somando dia a dia.
+// As contas são em centavos para não acumular erro de arredondamento.
+export function monthStatement(transactions, saldo, now = new Date()) {
+  const month = todayISO(now).slice(0, 7)
+  const total = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+  const cents = t => Math.round(Number(t.valor || 0) * 100) * (t.tipo === 'RECEITA' ? 1 : -1)
+  const net = list => list.reduce((acc, t) => acc + cents(t), 0)
+
+  const current = transactions.filter(t => t.data?.startsWith(month))
+  const later = net(transactions.filter(t => t.data?.slice(0, 7) > month))
+  const opening = Math.round(Number(saldo || 0) * 100) - later - net(current)
+
+  let balance = opening
+  const days = Array.from({ length: total }, (_, i) => {
+    const date = `${month}-${String(i + 1).padStart(2, '0')}`
+    balance += net(current.filter(t => t.data === date))
+    return { day: i + 1, date, balance: balance / 100 }
+  })
+
+  return { opening: opening / 100, later: later / 100, days, today: now.getDate() }
+}
+
 // Junta cada orçamento com o que já foi gasto no mês.
 export function budgetUsage(budgets, monthTransactions) {
   const spent = Object.fromEntries(expensesByCategory(monthTransactions).map(c => [c.categoria, c.total]))

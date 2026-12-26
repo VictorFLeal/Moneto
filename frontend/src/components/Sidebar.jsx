@@ -3,7 +3,7 @@ import {
   ArrowLeftRight, Bell, Building2, CalendarDays, ChartColumn, LayoutDashboard, Lock, MessageCircle,
   PiggyBank, Settings, Target, TrendingDown, X,
 } from 'lucide-react'
-import { toast } from './ui/feedback'
+import { toast } from './ui/notify'
 import { getUser } from '../utils/session'
 
 const PRO = ['pro', 'business']

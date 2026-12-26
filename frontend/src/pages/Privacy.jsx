@@ -49,16 +49,16 @@ export default function Privacy() {
 const styles = {
   page: {
     minHeight: '100vh',
-    background: '#020617',
-    color: '#f8fafc',
+    background: 'var(--bg)',
+    color: 'var(--white)',
     padding: '40px 20px',
     fontFamily: 'Inter, sans-serif',
   },
   card: {
     maxWidth: 850,
     margin: '0 auto',
-    background: '#0f172a',
-    border: '1px solid rgba(59,130,246,0.25)',
+    background: 'var(--card)',
+    border: '1px solid var(--border)',
     borderRadius: 20,
     padding: 32,
     lineHeight: 1.7,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import api, { createTransaction, updateTransaction } from '../services/api'
 import { errorMessage, todayISO } from '../utils/format'
-import { toast } from './ui/feedback'
+import { toast } from './ui/notify'
 import Modal from './ui/Modal'
 
 const empty = { tipo: 'DESPESA', valor: '', descricao: '', categoria: '', data: todayISO() }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { getReserves, createReserve, updateReserve, deleteReserve, depositReserve, withdrawReserve } from '../../services/api'
 import { Pencil, PiggyBank, Trash2 } from 'lucide-react'
 import useIsMobile from '../../hooks/useIsMobile'
-import { confirmDialog, toast } from '../../components/ui/feedback'
+import { confirmDialog, toast } from '../../components/ui/notify'
 
 export default function Reservas() {
   const [reserves, setReserves] = useState([])
@@ -218,7 +218,7 @@ export default function Reservas() {
       borderRadius: '50%',
       filter: 'blur(40px)',
       pointerEvents: 'none',
-      background: 'rgba(62,207,142,0.2)',
+      background: 'color-mix(in srgb, var(--accent) 20%, transparent)',
     },
     statIcon: {
       position: 'absolute',
@@ -277,8 +277,8 @@ export default function Reservas() {
       outline: 'none',
     },
     btn: {
-      background: 'var(--blue)',
-      color: '#fff',
+      background: 'var(--action)',
+      color: 'var(--on-action)',
       border: 'none',
       borderRadius: 10,
       padding: '11px 18px',
@@ -312,8 +312,8 @@ export default function Reservas() {
       width: 42,
       height: 42,
       borderRadius: 12,
-      background: 'rgba(62,207,142,0.1)',
-      border: '1px solid rgba(62,207,142,0.18)',
+      background: 'color-mix(in srgb, var(--accent) 10%, transparent)',
+      border: '1px solid color-mix(in srgb, var(--accent) 18%, transparent)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -364,20 +364,9 @@ export default function Reservas() {
     },
     btnSmall: {
       flex: 1,
-      background: 'rgba(53,99,233,0.12)',
-      color: 'var(--blue-l)',
-      border: '1px solid rgba(53,99,233,0.25)',
-      borderRadius: 9,
-      padding: '9px 12px',
-      fontSize: 12,
-      fontWeight: 700,
-      cursor: 'pointer',
-    },
-    btnDanger: {
-      flex: 1,
-      background: 'rgba(244,124,124,0.08)',
-      color: 'var(--red)',
-      border: '1px solid rgba(244,124,124,0.2)',
+      background: 'var(--tint)',
+      color: 'var(--soft)',
+      border: '1px solid var(--border-strong)',
       borderRadius: 9,
       padding: '9px 12px',
       fontSize: 12,
@@ -388,9 +377,9 @@ export default function Reservas() {
       width: 34,
       height: 34,
       borderRadius: 9,
-      background: 'rgba(53,99,233,0.12)',
-      color: 'var(--blue-l)',
-      border: '1px solid rgba(53,99,233,0.25)',
+      background: 'var(--tint)',
+      color: 'var(--soft)',
+      border: '1px solid var(--border-strong)',
       cursor: 'pointer',
       display: 'flex',
       alignItems: 'center',
@@ -402,9 +391,9 @@ export default function Reservas() {
       width: 34,
       height: 34,
       borderRadius: 9,
-      background: 'rgba(244,124,124,0.08)',
+      background: 'color-mix(in srgb, var(--red) 8%, transparent)',
       color: 'var(--red)',
-      border: '1px solid rgba(244,124,124,0.2)',
+      border: '1px solid color-mix(in srgb, var(--red) 20%, transparent)',
       cursor: 'pointer',
       display: 'flex',
       alignItems: 'center',
@@ -481,8 +470,8 @@ export default function Reservas() {
       width: isMobile ? '100%' : 'auto',
     },
     btnSave: {
-      background: 'var(--blue)',
-      color: '#fff',
+      background: 'var(--action)',
+      color: 'var(--on-action)',
       border: 'none',
       borderRadius: 10,
       padding: '10px 18px',
@@ -667,7 +656,7 @@ export default function Reservas() {
                     + Adicionar
                   </button>
 
-                  <button style={styles.btnDanger} onClick={() => handleWithdraw(r.id)}>
+                  <button style={styles.btnSmall} onClick={() => handleWithdraw(r.id)}>
                     - Retirar
                   </button>
                 </div>
@@ -724,8 +713,8 @@ export default function Reservas() {
 
       <style>{`
         input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none }
-        input::placeholder { color: rgba(122,154,191,0.35) !important }
-        input:focus { border-color: rgba(53,99,233,0.45) !important; box-shadow: 0 0 0 3px rgba(53,99,233,0.1) !important; outline: none !important }
+        input::placeholder { color: var(--muted) !important }
+        input:focus { border-color: var(--border-strong) !important; box-shadow: 0 0 0 3px var(--tint) !important; outline: none !important }
       `}</style>
     </div>
   )

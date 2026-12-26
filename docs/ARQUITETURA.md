@@ -110,7 +110,7 @@ As telas são carregadas com `lazy`: o navegador só baixa cada uma quando ela �
 ## 9. Por que o design é assim
 
 - **O saldo é o maior elemento da tela**, porque é a primeira pergunta de quem abre um app de finanças.
-- **Cor tem significado.** Azul é ação, verde é dinheiro entrando, amarelo é atenção e vermelho é problema. Uma despesa comum fica neutra, porque gastar não é um erro.
+- **Cor tem significado.** Quase branco é ação, verde é dinheiro entrando e seleção, âmbar é orçamento perto do limite (80% a 99%) e vermelho é limite estourado, saldo negativo ou erro. Uma despesa comum fica neutra, porque gastar não é um erro.
 - **Menu fixo no computador e gaveta no celular.** Esconder o menu numa tela grande só acrescenta um clique.
 - **Ícones em vez de emojis.** Emoji muda de aparência em cada sistema.
 - **Números com largura fixa** (`tabular-nums`), para os valores ficarem alinhados.
