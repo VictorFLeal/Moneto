@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: moneto
+      POSTGRES_USER: moneto
+      POSTGRES_PASSWORD: moneto
+    ports:
+      - "5432:5432"
+    volumes:
+      - moneto-data:/var/lib/postgresql/data
+
+volumes:
+  moneto-data:

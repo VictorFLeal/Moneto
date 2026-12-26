@@ -1,0 +1,10 @@
+.idea/
+.DS_Store
+Thumbs.db
+node_modules/
+target/
+dist/
+.env
+.env.*
+*.exe
+*.log
