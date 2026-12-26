@@ -99,28 +99,61 @@ Hoje esse cálculo está em `Debts.jsx`. Um próximo passo é levá-lo para a AP
 | Pasta | Conteúdo |
 |---|---|
 | `pages` | uma tela por arquivo |
-| `components` | menu, cabeçalho e formulário de transação |
-| `components/ui` | peças pequenas: modal, aviso, barra de progresso |
+| `components` | menu, cabeçalho, gráfico do saldo e formulário de transação |
+| `components/ui` | peças pequenas: logo, modal, aviso, barra de progresso |
 | `services/api.js` | todas as chamadas à API |
 | `utils` | contas, datas, sessão e exportação CSV |
 | `styles/global.css` | cores, medidas e estilos comuns |
 
 As telas são carregadas com `lazy`: o navegador só baixa cada uma quando ela é aberta.
 
-## 9. Por que o design é assim
+## 9. Saldo hoje e previsto no fim do mês
 
-- **O saldo é o maior elemento da tela**, porque é a primeira pergunta de quem abre um app de finanças.
+A API devolve um saldo só, que soma todos os lançamentos, inclusive os de data futura. A função `monthStatement`, em `utils/finance.js`, separa o que já aconteceu do que ainda vai acontecer:
+
+```
+saldo anterior + entrou até hoje - saiu até hoje = saldo hoje
+saldo hoje + lançamentos futuros do mês          = previsto no fim do mês
+```
+
+1. Parte do saldo da API e desconta os lançamentos deste mês e dos próximos. O que sobra é o saldo anterior.
+2. Soma os lançamentos do mês dia a dia. O valor do dia atual é o "Saldo hoje", e o do último dia é o "Previsto no fim do mês".
+3. O gráfico usa essa mesma lista de dias, então o ponto de hoje é sempre igual ao "Saldo hoje".
+
+O previsto só aparece quando há lançamento futuro neste mês. Ele soma o que já foi registrado e não tenta adivinhar gastos.
+
+**Por que contar em centavos?** O JavaScript só tem números aproximados. Somar centavos inteiros evita diferenças de R$ 0,01.
+
+**Testes:** `utils/finance.test.js` confere se a conta fecha, a virada de hoje para amanhã, o saldo negativo, os centavos e meses de tamanhos diferentes. Usa o executor de testes do próprio Node, sem biblioteca extra. Rode com `npm test` na pasta `frontend`.
+
+**Limites conhecidos:**
+
+- No plano Start, a API soma lançamentos de meses seguintes no saldo, mas só lista os do mês atual. Nesse caso, o "Saldo hoje" pode sair errado.
+- Os orçamentos ainda contam os lançamentos futuros do mês.
+- A resposta do WhatsApp chama de "Saldo atual" a soma com os futuros.
+
+## 10. Por que o design é assim
+
+A ideia é parecer um extrato ou caderninho de contas: valores alinhados, linhas finas e pouca cor.
+
+- **"Saldo hoje" é o maior número da tela**, porque é a primeira pergunta de quem abre um app de finanças.
+- **Linha dupla só embaixo de um total fechado**, como na contabilidade feita à mão. Ela aparece no saldo, no total por categoria e no extrato do login.
+- **Logo:** um M apoiado nessa mesma linha dupla. O componente `Logo` usa a cor do texto, e o desenho cai exato nos pixels em 16px, o tamanho do ícone da aba.
+- **Grafite neutro e um verde só.** O fundo não compete com os números.
 - **Cor tem significado.** Quase branco é ação, verde é dinheiro entrando e seleção, âmbar é orçamento perto do limite (80% a 99%) e vermelho é limite estourado, saldo negativo ou erro. Uma despesa comum fica neutra, porque gastar não é um erro.
 - **Menu fixo no computador e gaveta no celular.** Esconder o menu numa tela grande só acrescenta um clique.
 - **Ícones em vez de emojis.** Emoji muda de aparência em cada sistema.
-- **Números com largura fixa** (`tabular-nums`), para os valores ficarem alinhados.
+- **IBM Plex Mono nos valores e DM Sans nos textos.** Na Plex Mono, todo algarismo tem a mesma largura, então os valores se alinham. As fontes são instaladas pelo `@fontsource`, sem chamar o Google Fonts.
+- **Gráfico em degraus**, porque o saldo só muda quando existe um lançamento. O trecho tracejado são os lançamentos futuros.
 - **Tema escuro com superfícies sólidas.** Os brilhos e desfoques antigos competiam com os números.
-- **Acessibilidade:** foco visível, modal nativo (`<dialog>`) que fecha com Esc, botões de ícone com nome e respeito a quem prefere menos animação.
+- **Acessibilidade:** foco visível, modal nativo (`<dialog>`) que fecha com Esc, botões de ícone com nome e respeito a quem prefere menos animação. A entrada do extrato no login não atrasa o formulário.
 
 As cores e medidas ficam em variáveis no início do `global.css`.
 
-## 10. Próximos passos
+## 11. Próximos passos
 
+- Saldo até hoje calculado na API, para valer também no plano Start e no WhatsApp
+- Revisar Termos e Privacidade: envio de mensagens à OpenAI e à Meta, dados guardados e exclusão da conta
 - Migrations com Flyway no lugar de `ddl-auto=update`
 - Recuperação de senha por e-mail
 - Cálculo das dívidas na API, com testes
