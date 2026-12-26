@@ -8,7 +8,9 @@ O projeto nasceu de uma necessidade real: organizar as finanças do dia a dia de
 
 ## Demonstração
 
-O botão **Ver demonstração**, na tela de login, abre o sistema com dados fictícios. Não precisa de cadastro, banco nem back-end. Também dá para entrar direto pelo endereço `/demo`.
+**[Abrir a demonstração](https://moneto-three.vercel.app/demo)**
+
+Abre o sistema com dados fictícios, sem cadastro. Roda só no front-end: uma imitação da API responde no próprio navegador. O back-end completo está na pasta `backend`.
 
 As mudanças ficam só no navegador e somem ao fechar a aba.
 
