@@ -1,10 +1,11 @@
 import { lazy, Suspense, useState } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import ErrorBoundary from './ErrorBoundary'
 import Header from './Header'
 import Sidebar from './Sidebar'
 import TransactionModal from './TransactionModal'
 import Dashboard from '../pages/dashboard/Dashboard'
+import { clearSession, isDemo } from '../utils/session'
 
 const Chat = lazy(() => import('../pages/dashboard/Chat'))
 const Transactions = lazy(() => import('../pages/dashboard/Transactions'))
@@ -16,6 +17,22 @@ const Settings = lazy(() => import('../pages/dashboard/Settings'))
 const Debts = lazy(() => import('../pages/dashboard/Debts'))
 const Business = lazy(() => import('../pages/dashboard/Business'))
 const Reservas = lazy(() => import('../pages/dashboard/Reservas'))
+
+function DemoBar() {
+  const navigate = useNavigate()
+
+  function leave() {
+    clearSession()
+    navigate('/login')
+  }
+
+  return (
+    <div className="demo-bar">
+      <span><strong>Demonstração</strong> com dados fictícios. O que você mudar some ao fechar a aba.</span>
+      <button type="button" className="btn btn-ghost" onClick={leave}>Sair</button>
+    </div>
+  )
+}
 
 export default function DashboardLayout() {
   const location = useLocation()
@@ -32,6 +49,7 @@ export default function DashboardLayout() {
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
 
       <div className="app-main">
+        {isDemo() && <DemoBar />}
         <Header onAddTx={addTransaction} onMenuClick={() => setMenuOpen(true)} />
         <main className="app-content">
           <ErrorBoundary key={location.pathname}>

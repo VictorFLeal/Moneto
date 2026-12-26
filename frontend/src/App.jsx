@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
 import Feedback from './components/ui/Feedback'
-import { getToken } from './utils/session'
+import { getToken, startDemo } from './utils/session'
 import Login from './pages/Login'
 
 // lazy: o navegador só baixa cada tela quando ela é aberta.
@@ -17,6 +17,12 @@ function PrivateRoute() {
   return getToken() ? <Outlet /> : <Navigate to="/login" replace />
 }
 
+// Link direto para a demonstração: /demo
+function Demo() {
+  startDemo()
+  return <Navigate to="/dashboard" replace />
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
@@ -24,6 +30,7 @@ export default function App() {
         <Suspense fallback={<div className="loading">Carregando...</div>}>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/demo" element={<Demo />} />
             <Route path="/register" element={<Register />} />
             <Route path="/verify-phone" element={<VerifyPhone />} />
             <Route path="/privacy" element={<Privacy />} />

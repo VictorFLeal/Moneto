@@ -1,12 +1,17 @@
 import axios from 'axios'
-import { clearSession, getRefreshToken, getToken, saveSession } from '../utils/session'
+import { clearSession, getRefreshToken, getToken, isDemo, saveSession } from '../utils/session'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
 
 const api = axios.create({ baseURL: API_URL, timeout: 20000 })
 
 // Coloca o token em toda requisição, para as telas não precisarem se preocupar com isso.
-api.interceptors.request.use(config => {
+api.interceptors.request.use(async config => {
+  // Na demonstração nada vai para a rede. O import só baixa esse código quando ela é aberta.
+  if (isDemo()) {
+    config.adapter = (await import('./demo')).demoAdapter
+    return config
+  }
   const token = getToken()
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
