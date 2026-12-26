@@ -2,6 +2,7 @@ package com.moneto.controller;
 
 import com.moneto.dto.DebtDTO;
 import com.moneto.service.DebtService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -27,7 +28,7 @@ public class DebtController {
     @PostMapping
     public ResponseEntity<DebtDTO> create(
             @AuthenticationPrincipal UserDetails user,
-            @RequestBody DebtDTO dto) {
+            @Valid @RequestBody DebtDTO dto) {
 
         return ResponseEntity.ok(debtService.create(user.getUsername(), dto));
     }
@@ -36,7 +37,7 @@ public class DebtController {
     public ResponseEntity<DebtDTO> update(
             @AuthenticationPrincipal UserDetails user,
             @PathVariable Long id,
-            @RequestBody DebtDTO dto) {
+            @Valid @RequestBody DebtDTO dto) {
 
         return ResponseEntity.ok(debtService.update(user.getUsername(), id, dto));
     }

@@ -1,8 +1,6 @@
 package com.moneto.security;
 
 import com.moneto.repository.UserRepository;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -17,12 +15,9 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     }
 
     @Override
-    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
+    public AuthenticatedUser loadUserByUsername(String email) {
         return userRepository.findByEmail(email)
-                .map(user -> User.withUsername(user.getEmail())
-                        .password(user.getPassword())
-                        .roles("USER")
-                        .build())
-                .orElseThrow(() -> new UsernameNotFoundException("Utilizador não encontrado"));
+                .map(user -> new AuthenticatedUser(user.getEmail(), user.getPassword(), user.getTokenVersion()))
+                .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado"));
     }
 }

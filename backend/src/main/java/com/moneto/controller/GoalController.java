@@ -2,6 +2,7 @@ package com.moneto.controller;
 
 import com.moneto.dto.GoalDTO;
 import com.moneto.service.GoalService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -29,7 +30,7 @@ public class GoalController {
     @PostMapping
     public ResponseEntity<GoalDTO> create(
             @AuthenticationPrincipal UserDetails user,
-            @RequestBody GoalDTO dto) {
+            @Valid @RequestBody GoalDTO dto) {
 
         return ResponseEntity.ok(goalService.create(user.getUsername(), dto));
     }
@@ -38,7 +39,7 @@ public class GoalController {
     public ResponseEntity<GoalDTO> update(
             @AuthenticationPrincipal UserDetails user,
             @PathVariable Long id,
-            @RequestBody GoalDTO dto) {
+            @Valid @RequestBody GoalDTO dto) {
 
         return ResponseEntity.ok(goalService.update(user.getUsername(), id, dto));
     }

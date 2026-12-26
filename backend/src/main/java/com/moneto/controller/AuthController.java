@@ -3,120 +3,56 @@ package com.moneto.controller;
 import com.moneto.dto.AuthRequest;
 import com.moneto.dto.AuthResponse;
 import com.moneto.dto.RegisterRequest;
+import com.moneto.dto.ResendCodeRequest;
 import com.moneto.dto.VerifyPhoneRequest;
-import com.moneto.security.JwtUtil;
 import com.moneto.service.AuthService;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
+
+/** Só recebe e devolve. As regras ficam no AuthService e os erros no GlobalExceptionHandler. */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
     private final AuthService authService;
-    private final JwtUtil jwtUtil;
 
-    public AuthController(AuthService authService, JwtUtil jwtUtil) {
+    public AuthController(AuthService authService) {
         this.authService = authService;
-        this.jwtUtil = jwtUtil;
     }
 
-    // ========================
-    // REGISTRO
-    // ========================
     @PostMapping("/register")
-    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest req) {
-        try {
-            AuthResponse response = authService.register(req);
-            return ResponseEntity.status(HttpStatus.CREATED).body(response);
-        } catch (RuntimeException e) {
-            return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
-                    .body(java.util.Map.of("error", e.getMessage()));
-        }
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
     }
 
-    // ========================
-    // LOGIN
-    // ========================
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody AuthRequest req) {
-        try {
-            AuthResponse response = authService.login(req);
-            return ResponseEntity.ok(response);
-        } catch (Exception e) {
-            return ResponseEntity
-                    .status(HttpStatus.UNAUTHORIZED)
-                    .body(java.util.Map.of("error", e.getMessage()));
-        }
+    public AuthResponse login(@Valid @RequestBody AuthRequest request) {
+        return authService.login(request);
     }
 
-    // ========================
-    // VERIFICAR TELEFONE
-    // ========================
-    @PostMapping("/verify-phone")
-    public ResponseEntity<?> verifyPhone(@RequestBody VerifyPhoneRequest req) {
-        try {
-            String response = authService.verifyPhone(req);
-            return ResponseEntity.ok(java.util.Map.of("message", response));
-        } catch (RuntimeException e) {
-            return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
-                    .body(java.util.Map.of("error", e.getMessage()));
-        }
-    }
-
-    // ========================
-    // REENVIAR CÓDIGO
-    // ========================
-    @PostMapping("/resend-code")
-    public ResponseEntity<?> resendCode(@RequestBody java.util.Map<String, String> body) {
-        try {
-            String telefone = body.get("telefone");
-            String response = authService.resendCode(telefone);
-
-            return ResponseEntity.ok(java.util.Map.of("message", response));
-        } catch (RuntimeException e) {
-            return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
-                    .body(java.util.Map.of("error", e.getMessage()));
-        }
-    }
-
-    // ========================
-    // REFRESH TOKEN
-    // ========================
     @PostMapping("/refresh")
-    public ResponseEntity<?> refresh(HttpServletRequest request) {
-        try {
-            String authHeader = request.getHeader("Authorization");
+    public AuthResponse refresh(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization
+    ) {
+        return authService.refresh(authorization);
+    }
 
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity
-                        .status(HttpStatus.UNAUTHORIZED)
-                        .body(java.util.Map.of("error", "Token não fornecido"));
-            }
+    @PostMapping("/verify-phone")
+    public Map<String, String> verifyPhone(@Valid @RequestBody VerifyPhoneRequest request) {
+        return Map.of("message", authService.verifyPhone(request));
+    }
 
-            String token = authHeader.substring(7);
-
-            if (!jwtUtil.isValid(token)) {
-                return ResponseEntity
-                        .status(HttpStatus.UNAUTHORIZED)
-                        .body(java.util.Map.of("error", "Token expirado ou inválido"));
-            }
-
-            String email = jwtUtil.extractEmail(token);
-            String newToken = jwtUtil.generateToken(email);
-
-            return ResponseEntity.ok(java.util.Map.of("token", newToken));
-
-        } catch (Exception e) {
-            return ResponseEntity
-                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(java.util.Map.of("error", "Erro ao gerar novo token"));
-        }
+    @PostMapping("/resend-code")
+    public Map<String, String> resendCode(@Valid @RequestBody ResendCodeRequest request) {
+        return Map.of("message", authService.resendCode(request.telefone()));
     }
 }

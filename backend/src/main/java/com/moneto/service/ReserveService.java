@@ -1,11 +1,14 @@
 package com.moneto.service;
 
+import com.moneto.exception.BusinessException;
+import com.moneto.exception.NotFoundException;
 import com.moneto.dto.ReserveDTO;
 import com.moneto.entity.Reserve;
 import com.moneto.entity.User;
 import com.moneto.repository.ReserveRepository;
 import com.moneto.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -46,12 +49,8 @@ public class ReserveService {
     public ReserveDTO update(String email, Long id, ReserveDTO dto) {
         User user = getUser(email);
 
-        Reserve reserve = reserveRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Reserva não encontrada"));
-
-        if (!reserve.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Você não tem permissão para alterar esta reserva.");
-        }
+        Reserve reserve = reserveRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Reserva não encontrada."));
 
         reserve.setNome(dto.getNome());
         reserve.setCategoria(dto.getCategoria());
@@ -63,28 +62,21 @@ public class ReserveService {
     public void delete(String email, Long id) {
         User user = getUser(email);
 
-        Reserve reserve = reserveRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Reserva não encontrada"));
-
-        if (!reserve.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Você não tem permissão para excluir esta reserva.");
-        }
+        Reserve reserve = reserveRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Reserva não encontrada."));
 
         reserveRepository.delete(reserve);
     }
 
+    @Transactional
     public ReserveDTO addValue(String email, Long id, BigDecimal valor) {
         User user = getUser(email);
 
-        Reserve reserve = reserveRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Reserva não encontrada"));
-
-        if (!reserve.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Você não tem permissão para alterar esta reserva.");
-        }
+        Reserve reserve = reserveRepository.findForUpdate(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Reserva não encontrada."));
 
         if (valor == null || valor.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new RuntimeException("O valor precisa ser maior que zero.");
+            throw new BusinessException("O valor precisa ser maior que zero.");
         }
 
         BigDecimal valorAtual = reserve.getValorAtual() != null ? reserve.getValorAtual() : BigDecimal.ZERO;
@@ -93,24 +85,21 @@ public class ReserveService {
         return toDTO(reserveRepository.save(reserve));
     }
 
+    @Transactional
     public ReserveDTO withdrawValue(String email, Long id, BigDecimal valor) {
         User user = getUser(email);
 
-        Reserve reserve = reserveRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Reserva não encontrada"));
-
-        if (!reserve.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Você não tem permissão para alterar esta reserva.");
-        }
+        Reserve reserve = reserveRepository.findForUpdate(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Reserva não encontrada."));
 
         if (valor == null || valor.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new RuntimeException("O valor precisa ser maior que zero.");
+            throw new BusinessException("O valor precisa ser maior que zero.");
         }
 
         BigDecimal valorAtual = reserve.getValorAtual() != null ? reserve.getValorAtual() : BigDecimal.ZERO;
 
         if (valorAtual.compareTo(valor) < 0) {
-            throw new RuntimeException("Não é possível retirar um valor maior que o saldo da reserva.");
+            throw new BusinessException("Não é possível retirar um valor maior que o saldo da reserva.");
         }
 
         reserve.setValorAtual(valorAtual.subtract(valor));
@@ -120,7 +109,7 @@ public class ReserveService {
 
     private User getUser(String email) {
         return userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Utilizador não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
     }
 
     private ReserveDTO toDTO(Reserve r) {

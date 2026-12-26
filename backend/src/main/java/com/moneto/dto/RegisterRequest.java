@@ -1,25 +1,34 @@
 package com.moneto.dto;
 
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
 public class RegisterRequest {
 
-    @NotBlank
+    @NotBlank(message = "Informe o nome.")
+    @Size(max = 60, message = "Texto muito longo.")
     private String nome;
 
-    @NotBlank
+    @NotBlank(message = "Informe o sobrenome.")
+    @Size(max = 60, message = "Texto muito longo.")
     private String sobrenome;
 
-    @Email
-    @NotBlank
+    @NotBlank(message = "Informe o e-mail.")
+    @Email(message = "E-mail inválido.")
+    @Size(max = 120, message = "Texto muito longo.")
     private String email;
 
-    @NotBlank
+    @NotBlank(message = "Informe a senha.")
+    @Size(min = 8, max = 72, message = "A senha deve ter de 8 a 72 caracteres.")
     private String password;
 
+    @NotBlank(message = "Informe o WhatsApp.")
+    @Size(max = 20, message = "Texto muito longo.")
     private String telefone;
+    @Size(max = 20, message = "Texto muito longo.")
     private String perfil;
+    @Size(max = 20, message = "Texto muito longo.")
     private String plano;
 
     public String getNome() {

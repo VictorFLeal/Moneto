@@ -1,5 +1,7 @@
 package com.moneto.service;
 
+import com.moneto.exception.BusinessException;
+import com.moneto.exception.NotFoundException;
 import com.moneto.dto.TransactionDTO;
 import com.moneto.entity.Transaction;
 import com.moneto.entity.User;
@@ -7,6 +9,7 @@ import com.moneto.repository.TransactionRepository;
 import com.moneto.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -19,17 +22,20 @@ public class TransactionService {
     private final UserRepository userRepository;
     private final CategoryService categoryService;
     private final RecurringIncomeService recurringIncomeService;
+    private final PlanAccessService planAccessService;
 
     public TransactionService(
             TransactionRepository transactionRepository,
             UserRepository userRepository,
             CategoryService categoryService,
-            RecurringIncomeService recurringIncomeService
+            RecurringIncomeService recurringIncomeService,
+            PlanAccessService planAccessService
     ) {
         this.transactionRepository = transactionRepository;
         this.userRepository = userRepository;
         this.categoryService = categoryService;
         this.recurringIncomeService = recurringIncomeService;
+        this.planAccessService = planAccessService;
     }
 
     public List<TransactionDTO> findAll(String email) {
@@ -37,7 +43,7 @@ public class TransactionService {
 
         recurringIncomeService.processMonthlyIncomes(user);
 
-        if (isStart(user)) {
+        if (planAccessService.isStart(user)) {
             LocalDate inicioMes = LocalDate.now().withDayOfMonth(1);
             LocalDate fimMes = LocalDate.now().withDayOfMonth(LocalDate.now().lengthOfMonth());
 
@@ -58,7 +64,7 @@ public class TransactionService {
     public TransactionDTO create(String email, TransactionDTO dto) {
         User user = getUser(email);
 
-        validarLimiteLancamentosStart(user);
+        planAccessService.validarLimiteLancamentosStart(user);
 
         String categoriaFinal = categoryService.getCanonicalCategoryName(
                 user,
@@ -79,14 +85,9 @@ public class TransactionService {
     }
 
     public TransactionDTO update(String email, Long id, TransactionDTO dto) {
-        Transaction tx = transactionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Transação não encontrada"));
-
         User user = getUser(email);
-
-        if (!tx.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Você não tem permissão para alterar esta transação.");
-        }
+        Transaction tx = transactionRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Transação não encontrada."));
 
         String categoriaFinal = categoryService.getCanonicalCategoryName(
                 user,
@@ -105,16 +106,11 @@ public class TransactionService {
     }
 
     public void delete(String email, Long id) {
-        Transaction tx = transactionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Transação não encontrada"));
-
         User user = getUser(email);
+        Transaction tx = transactionRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Transação não encontrada."));
 
-        if (!tx.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Você não tem permissão para excluir esta transação.");
-        }
-
-        transactionRepository.deleteById(id);
+        transactionRepository.delete(tx);
     }
 
     public Map<String, Object> getSummary(String email) {
@@ -122,18 +118,15 @@ public class TransactionService {
 
         recurringIncomeService.processMonthlyIncomes(user);
 
-        Double receitas = transactionRepository.sumByUserIdAndTipo(user.getId(), "RECEITA");
-        Double despesas = transactionRepository.sumByUserIdAndTipo(user.getId(), "DESPESA");
-
-        receitas = receitas != null ? receitas : 0.0;
-        despesas = despesas != null ? despesas : 0.0;
+        BigDecimal receitas = transactionRepository.sumByUserIdAndTipo(user.getId(), "RECEITA");
+        BigDecimal despesas = transactionRepository.sumByUserIdAndTipo(user.getId(), "DESPESA");
 
         Map<String, Object> summary = new HashMap<>();
         summary.put("receitas", receitas);
         summary.put("despesas", despesas);
-        summary.put("saldo", receitas - despesas);
+        summary.put("saldo", receitas.subtract(despesas));
 
-        if (isStart(user)) {
+        if (planAccessService.isStart(user)) {
             LocalDate inicioMes = LocalDate.now().withDayOfMonth(1);
             LocalDate fimMes = LocalDate.now().withDayOfMonth(LocalDate.now().lengthOfMonth());
 
@@ -144,9 +137,9 @@ public class TransactionService {
                     .countByUserIdAndOrigemAndDataBetween(user.getId(), "whatsapp", inicioMes, fimMes);
 
             summary.put("plano", "start");
-            summary.put("limiteLancamentos", 30);
+            summary.put("limiteLancamentos", PlanAccessService.LIMITE_LANCAMENTOS_START);
             summary.put("lancamentosUsados", lancamentosMes);
-            summary.put("limiteWhatsapp", 10);
+            summary.put("limiteWhatsapp", PlanAccessService.LIMITE_WHATSAPP_START);
             summary.put("whatsappUsado", whatsappMes);
         } else {
             summary.put("plano", user.getPlano());
@@ -157,29 +150,9 @@ public class TransactionService {
         return summary;
     }
 
-    private void validarLimiteLancamentosStart(User user) {
-        if (!isStart(user)) {
-            return;
-        }
-
-        LocalDate inicioMes = LocalDate.now().withDayOfMonth(1);
-        LocalDate fimMes = LocalDate.now().withDayOfMonth(LocalDate.now().lengthOfMonth());
-
-        long totalLancamentos = transactionRepository
-                .countByUserIdAndDataBetween(user.getId(), inicioMes, fimMes);
-
-        if (totalLancamentos >= 30) {
-            throw new RuntimeException("Seu plano Start permite até 30 lançamentos por mês.");
-        }
-    }
-
-    private boolean isStart(User user) {
-        return user.getPlano() == null || "start".equalsIgnoreCase(user.getPlano());
-    }
-
     private User getUser(String email) {
         return userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Utilizador não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
     }
 
     private String normalizeType(String tipo) {

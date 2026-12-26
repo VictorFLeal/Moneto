@@ -2,6 +2,7 @@ package com.moneto.controller;
 
 import com.moneto.dto.ReserveDTO;
 import com.moneto.service.ReserveService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -30,7 +31,7 @@ public class ReserveController {
     @PostMapping
     public ResponseEntity<ReserveDTO> create(
             @AuthenticationPrincipal UserDetails user,
-            @RequestBody ReserveDTO dto) {
+            @Valid @RequestBody ReserveDTO dto) {
 
         return ResponseEntity.ok(reserveService.create(user.getUsername(), dto));
     }
@@ -39,7 +40,7 @@ public class ReserveController {
     public ResponseEntity<ReserveDTO> update(
             @AuthenticationPrincipal UserDetails user,
             @PathVariable Long id,
-            @RequestBody ReserveDTO dto) {
+            @Valid @RequestBody ReserveDTO dto) {
 
         return ResponseEntity.ok(reserveService.update(user.getUsername(), id, dto));
     }

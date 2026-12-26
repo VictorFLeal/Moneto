@@ -1,5 +1,9 @@
 package com.moneto.dto;
 
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -10,20 +14,26 @@ public class TransactionDTO {
 
     private Long id;
 
-    @NotBlank
+    @NotBlank(message = "Informe a descrição.")
+    @Size(max = 120, message = "Texto muito longo.")
     private String descricao;
 
-    @NotNull
+    @NotNull(message = "Informe o valor.")
+    @Positive(message = "O valor precisa ser maior que zero.")
+    @DecimalMax(value = "999999999.99", message = "Valor muito alto.")
     private BigDecimal valor;
 
-    @NotBlank
+    @NotNull(message = "Informe o tipo.")
+    @Pattern(regexp = "(?i)RECEITA|DESPESA", message = "Tipo inválido.")
     private String tipo;
 
-    @NotBlank
+    @NotBlank(message = "Informe a categoria.")
+    @Size(max = 60, message = "Texto muito longo.")
     private String categoria;
 
     private LocalDate data;
 
+    @Size(max = 20, message = "Texto muito longo.")
     private String origem;
 
     public Long getId() {

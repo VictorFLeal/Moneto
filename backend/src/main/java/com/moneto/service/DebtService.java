@@ -1,5 +1,6 @@
 package com.moneto.service;
 
+import com.moneto.exception.NotFoundException;
 import com.moneto.dto.DebtDTO;
 import com.moneto.entity.Debt;
 import com.moneto.entity.User;
@@ -60,12 +61,8 @@ public class DebtService {
 
         planAccessService.validarModoDividas(user);
 
-        Debt debt = debtRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Dívida não encontrada"));
-
-        if (!debt.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Você não tem permissão para alterar esta dívida.");
-        }
+        Debt debt = debtRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Dívida não encontrada."));
 
         debt.setValorPago(dto.getValorPago());
         debt.setStatus(dto.getStatus());
@@ -78,19 +75,15 @@ public class DebtService {
 
         planAccessService.validarModoDividas(user);
 
-        Debt debt = debtRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Dívida não encontrada"));
+        Debt debt = debtRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Dívida não encontrada."));
 
-        if (!debt.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Você não tem permissão para excluir esta dívida.");
-        }
-
-        debtRepository.deleteById(id);
+        debtRepository.delete(debt);
     }
 
     private User getUser(String email) {
         return userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Utilizador não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
     }
 
     private DebtDTO toDTO(Debt d) {

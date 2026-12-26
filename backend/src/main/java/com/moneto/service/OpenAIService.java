@@ -18,14 +18,24 @@ public class OpenAIService {
 
     private static final Logger log = LoggerFactory.getLogger(OpenAIService.class);
 
-    @Value("${openai.api.key}")
-    private String apiKey;
+    private static final Set<String> TIPOS = Set.of("RECEITA", "DESPESA");
 
-    @Value("${openai.model}")
-    private String model;
+    private final RestTemplate restTemplate;
+    private final ObjectMapper objectMapper;
+    private final String apiKey;
+    private final String model;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
-    private final RestTemplate restTemplate = new RestTemplate();
+    public OpenAIService(
+            RestTemplate restTemplate,
+            ObjectMapper objectMapper,
+            @Value("${openai.api.key}") String apiKey,
+            @Value("${openai.model}") String model
+    ) {
+        this.restTemplate = restTemplate;
+        this.objectMapper = objectMapper;
+        this.apiKey = apiKey;
+        this.model = model;
+    }
 
     private static final String OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 
@@ -87,28 +97,38 @@ public class OpenAIService {
             JsonNode root = objectMapper.readTree(response.getBody());
             String content = root.path("choices").get(0).path("message").path("content").asText();
 
-            log.info("OpenAI response for '{}': {}", userMessage, content);
-
             JsonNode parsed = objectMapper.readTree(content.trim());
 
-            result.setParsed(parsed.path("parsed").asBoolean(false));
-
-            if (Boolean.TRUE.equals(result.getParsed())) {
-                result.setValor(new BigDecimal(parsed.path("valor").asText("0")));
-                result.setTipo(parsed.path("tipo").asText("DESPESA"));
-                result.setCategoria(parsed.path("categoria").asText("Outros"));
-                result.setDescricao(parsed.path("descricao").asText(userMessage));
-            } else {
-                result.setErro(parsed.path("erro").asText("Não entendi a mensagem."));
-            }
+            aplicarResposta(result, parsed, userMessage);
 
         } catch (Exception e) {
-            log.error("Erro ao chamar OpenAI: {}", e.getMessage());
-
+            log.error("Erro ao chamar a OpenAI: {}", e.getMessage());
             result.setParsed(false);
-            result.setErro("Erro ao processar a mensagem. Tenta novamente.");
+            result.setErro("Não consegui processar a mensagem agora.");
         }
 
         return result;
+    }
+
+    /** A IA pode errar ou ser enganada pelo texto do usuário, então a resposta é conferida antes de valer. */
+    private void aplicarResposta(ParsedTransactionDTO result, JsonNode parsed, String userMessage) {
+        BigDecimal valor = parsed.path("valor").isNumber() ? parsed.path("valor").decimalValue() : BigDecimal.ZERO;
+        String tipo = parsed.path("tipo").asText("");
+
+        if (!parsed.path("parsed").asBoolean(false) || valor.signum() <= 0 || !TIPOS.contains(tipo)) {
+            result.setParsed(false);
+            result.setErro("Não entendi a transação.");
+            return;
+        }
+
+        result.setParsed(true);
+        result.setValor(valor);
+        result.setTipo(tipo);
+        result.setCategoria(limitar(parsed.path("categoria").asText("Outros"), 60));
+        result.setDescricao(limitar(parsed.path("descricao").asText(userMessage), 120));
+    }
+
+    private String limitar(String text, int max) {
+        return text.length() <= max ? text : text.substring(0, max);
     }
 }

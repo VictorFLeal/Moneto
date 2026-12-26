@@ -1,16 +1,34 @@
 package com.moneto.dto;
 
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.DecimalMax;
 import java.math.BigDecimal;
 
 public class DebtDTO {
 
     private Long id;
+    @NotBlank(message = "Informe o nome da dívida.")
+    @Size(max = 80, message = "Texto muito longo.")
     private String nome;
+    @NotNull(message = "Informe o valor da dívida.")
+    @Positive(message = "O valor precisa ser maior que zero.")
+    @DecimalMax(value = "999999999.99", message = "Valor muito alto.")
     private BigDecimal valorTotal;
+    @PositiveOrZero(message = "O valor não pode ser negativo.")
+    @DecimalMax(value = "999999999.99", message = "Valor muito alto.")
     private BigDecimal valorPago;
+    @PositiveOrZero(message = "O valor não pode ser negativo.")
     private Double taxaJuros;
+    @PositiveOrZero(message = "O valor não pode ser negativo.")
+    @DecimalMax(value = "999999999.99", message = "Valor muito alto.")
     private BigDecimal pagamentoMinimo;
+    @Size(max = 30, message = "Texto muito longo.")
     private String vencimento;
+    @Size(max = 20, message = "Texto muito longo.")
     private String status;
 
     public Long getId() {

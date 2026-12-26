@@ -2,6 +2,7 @@ package com.moneto.controller;
 
 import com.moneto.dto.BusinessEntryDTO;
 import com.moneto.service.BusinessService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -28,7 +29,7 @@ public class BusinessController {
     @PostMapping("/entries")
     public ResponseEntity<BusinessEntryDTO> create(
             @AuthenticationPrincipal UserDetails user,
-            @RequestBody BusinessEntryDTO dto
+            @Valid @RequestBody BusinessEntryDTO dto
     ) {
         return ResponseEntity.ok(businessService.create(user.getUsername(), dto));
     }
@@ -37,7 +38,7 @@ public class BusinessController {
     public ResponseEntity<BusinessEntryDTO> update(
             @AuthenticationPrincipal UserDetails user,
             @PathVariable Long id,
-            @RequestBody BusinessEntryDTO dto
+            @Valid @RequestBody BusinessEntryDTO dto
     ) {
         return ResponseEntity.ok(businessService.update(user.getUsername(), id, dto));
     }

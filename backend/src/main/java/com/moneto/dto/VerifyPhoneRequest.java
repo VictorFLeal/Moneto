@@ -1,8 +1,12 @@
 package com.moneto.dto;
 
+import jakarta.validation.constraints.NotBlank;
+
 public class VerifyPhoneRequest {
 
+    @NotBlank(message = "Informe o telefone.")
     private String telefone;
+    @NotBlank(message = "Informe o código.")
     private String codigo;
 
     public String getTelefone() {

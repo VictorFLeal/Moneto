@@ -1,57 +1,78 @@
 package com.moneto.security;
 
-import jakarta.servlet.*;
-import jakarta.servlet.http.*;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+
 import java.io.IOException;
-import java.time.Instant;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Limita as tentativas nas rotas de autenticação por IP.
+ *
+ * O IP vem de getRemoteAddr() e não do cabeçalho X-Forwarded-For, que qualquer cliente pode inventar.
+ * Atrás de um proxy (Railway, Render...), use FORWARD_HEADERS_STRATEGY=native: o Tomcat
+ * passa a resolver o IP real aceitando o cabeçalho só quando ele vem de um proxy interno.
+ */
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
 
-    private final Map<String, long[]> requests = new ConcurrentHashMap<>();
-    private static final int MAX_REQUESTS = 20;
-    private static final int WINDOW_SECONDS = 60;
+    private static final long WINDOW_MILLIS = 60_000;
+    private static final int CLEANUP_THRESHOLD = 10_000;
 
-    private String getClientIP(HttpServletRequest request) {
-        String xf = request.getHeader("X-Forwarded-For");
-        return xf != null ? xf.split(",")[0].trim() : request.getRemoteAddr();
+    private final Map<String, Window> windows = new ConcurrentHashMap<>();
+    private final int maxRequests;
+
+    public RateLimitFilter(@Value("${moneto.rate-limit.auth-per-minute}") int maxRequests) {
+        this.maxRequests = maxRequests;
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain chain)
-            throws ServletException, IOException {
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return !request.getRequestURI().startsWith("/api/auth/");
+    }
 
-        if (!request.getRequestURI().startsWith("/api/auth/")) {
-            chain.doFilter(request, response);
-            return;
+    @Override
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain chain
+    ) throws ServletException, IOException {
+
+        long now = System.currentTimeMillis();
+
+        if (windows.size() > CLEANUP_THRESHOLD) {
+            windows.values().removeIf(window -> window.expired(now));
         }
 
-        String ip  = getClientIP(request);
-        long   now = Instant.now().getEpochSecond();
+        Window window = windows.compute(request.getRemoteAddr(), (ip, current) ->
+                current == null || current.expired(now)
+                        ? new Window(now, 1)
+                        : new Window(current.start(), current.count() + 1));
 
-        requests.compute(ip, (k, val) -> {
-            if (val == null || now - val[0] > WINDOW_SECONDS) {
-                return new long[]{now, 1};
-            }
-            val[1]++;
-            return val;
-        });
-
-        long[] tracker = requests.get(ip);
-        if (tracker != null && tracker[1] > MAX_REQUESTS) {
+        if (window.count() > maxRequests) {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
-            response.setContentType("application/json");
-            response.getWriter().write("{\"error\":\"Muitas tentativas. Aguarda 1 minuto.\"}");
+            response.setHeader("Retry-After", "60");
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            response.getWriter().write("{\"error\":\"Muitas tentativas. Aguarde 1 minuto.\"}");
             return;
         }
 
         chain.doFilter(request, response);
+    }
+
+    private record Window(long start, int count) {
+        boolean expired(long now) {
+            return now - start > WINDOW_MILLIS;
+        }
     }
 }

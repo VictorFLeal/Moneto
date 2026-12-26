@@ -66,6 +66,13 @@ public class User {
     @Column(name = "codigo_verificacao")
     private String codigoVerificacao;
 
+    @Column(name = "codigo_tentativas")
+    private Integer codigoTentativas;
+
+    // Aumenta a cada troca de senha e invalida todos os tokens antigos.
+    @Column(name = "token_version")
+    private Integer tokenVersion;
+
     @Column(name = "codigo_ultimo_envio")
     private LocalDateTime codigoUltimoEnvio;
 
@@ -242,5 +249,21 @@ public class User {
 
     public void setCodigoExpiraEm(LocalDateTime codigoExpiraEm) {
         this.codigoExpiraEm = codigoExpiraEm;
+    }
+
+    public int getCodigoTentativas() {
+        return codigoTentativas == null ? 0 : codigoTentativas;
+    }
+
+    public void setCodigoTentativas(int codigoTentativas) {
+        this.codigoTentativas = codigoTentativas;
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion == null ? 0 : tokenVersion;
+    }
+
+    public void invalidateTokens() {
+        this.tokenVersion = getTokenVersion() + 1;
     }
 }

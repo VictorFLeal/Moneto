@@ -1,17 +1,32 @@
 package com.moneto.dto;
 
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.DecimalMax;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class BusinessEntryDTO {
 
     private Long id;
+    @NotBlank(message = "Informe a descrição.")
+    @Size(max = 120, message = "Texto muito longo.")
     private String descricao;
+    @NotNull(message = "Informe o tipo.")
+    @Pattern(regexp = "(?i)RECEITA|DESPESA|IMPOSTO", message = "Tipo inválido.")
     private String tipo;
+    @Size(max = 60, message = "Texto muito longo.")
     private String categoria;
+    @NotNull(message = "Informe o valor.")
+    @Positive(message = "O valor precisa ser maior que zero.")
+    @DecimalMax(value = "999999999.99", message = "Valor muito alto.")
     private BigDecimal valor;
     private LocalDate data;
     private LocalDate vencimento;
+    @Size(max = 20, message = "Texto muito longo.")
     private String status;
 
     public Long getId() { return id; }

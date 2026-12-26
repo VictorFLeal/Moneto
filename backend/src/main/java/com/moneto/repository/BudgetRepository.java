@@ -8,6 +8,8 @@ import java.util.Optional;
 
 public interface BudgetRepository extends JpaRepository<Budget, Long> {
 
+    Optional<Budget> findByIdAndUserId(Long id, Long userId);
+
     List<Budget> findByUserId(Long userId);
 
     Optional<Budget> findByUserIdAndCategoria(Long userId, String categoria);

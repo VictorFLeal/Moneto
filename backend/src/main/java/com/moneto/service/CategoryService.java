@@ -1,5 +1,7 @@
 package com.moneto.service;
 
+import com.moneto.exception.BusinessException;
+import com.moneto.exception.NotFoundException;
 import com.moneto.entity.Category;
 import com.moneto.entity.User;
 import com.moneto.repository.CategoryRepository;
@@ -7,6 +9,7 @@ import com.moneto.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class CategoryService {
@@ -45,7 +48,7 @@ public class CategoryService {
         String nome = normalizeName(category.getNome());
 
         if (nome.isBlank()) {
-            throw new RuntimeException("Nome da categoria é obrigatório.");
+            throw new BusinessException("Nome da categoria é obrigatório.");
         }
 
         return categoryRepository.findByUserIdAndNomeIgnoreCase(user.getId(), nome)
@@ -69,7 +72,7 @@ public class CategoryService {
         String normalizedName = normalizeName(nome);
 
         if (normalizedName.isBlank()) {
-            throw new RuntimeException("Categoria é obrigatória.");
+            throw new BusinessException("Categoria é obrigatória.");
         }
 
         ensureDefaultCategories(user);
@@ -106,13 +109,10 @@ public class CategoryService {
     }
 
     private String normalizeName(String nome) {
-        if (nome == null) return "";
-        String trimmed = nome.trim();
+        if (nome == null || nome.isBlank()) return "";
 
-        return trimmed
-                .replaceAll("\\s+", " ")
-                .substring(0, 1)
-                .toUpperCase() + trimmed.replaceAll("\\s+", " ").substring(1);
+        String limpo = nome.trim().replaceAll("\\s+", " ");
+        return limpo.substring(0, 1).toUpperCase(Locale.ROOT) + limpo.substring(1);
     }
 
     private String normalizeType(String tipo) {
@@ -122,7 +122,7 @@ public class CategoryService {
 
     private User getUser(String email) {
         return userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Utilizador não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
     }
 
     private record CategorySeed(String nome, String tipo, String icone) {}

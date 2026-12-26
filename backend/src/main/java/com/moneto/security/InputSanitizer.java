@@ -2,37 +2,29 @@ package com.moneto.security;
 
 import org.springframework.stereotype.Component;
 
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+/**
+ * Limpa textos de entrada.
+ * SQL injection é evitada pelo JPA (consultas com parâmetros) e XSS pelo React (escapa o texto),
+ * então aqui basta tirar tags e espaços, sem estragar nomes como "D'Ávila".
+ */
 @Component
 public class InputSanitizer {
 
-    // Remove caracteres perigosos para prevenir XSS e injeções
+    private static final Pattern EMAIL =
+            Pattern.compile("^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$");
+
     public String sanitize(String input) {
-        if (input == null) return null;
-        return input
-                .replaceAll("<[^>]*>", "")          // Remove tags HTML
-                .replaceAll("javascript:", "")       // Remove JS
-                .replaceAll("on\\w+\\s*=", "")      // Remove event handlers
-                .replaceAll("[<>\"'`]", "")          // Remove chars especiais
-                .trim();
+        return input == null ? null : input.replaceAll("<[^>]*>", "").trim();
     }
 
     public String sanitizeEmail(String email) {
-        if (email == null) return null;
-        return email.toLowerCase().trim().replaceAll("[^a-z0-9@._-]", "");
+        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 
     public boolean isValidEmail(String email) {
-        if (email == null) return false;
-        return email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
-    }
-
-    public boolean containsSqlInjection(String input) {
-        if (input == null) return false;
-        String lower = input.toLowerCase();
-        return lower.contains("drop ") || lower.contains("delete ") ||
-                lower.contains("insert ") || lower.contains("update ") ||
-                lower.contains("select ") || lower.contains("union ") ||
-                lower.contains("--") || lower.contains(";") ||
-                lower.contains("exec(") || lower.contains("xp_");
+        return email != null && EMAIL.matcher(email).matches();
     }
 }

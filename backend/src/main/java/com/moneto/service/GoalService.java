@@ -1,11 +1,14 @@
 package com.moneto.service;
 
+import com.moneto.exception.BusinessException;
+import com.moneto.exception.NotFoundException;
 import com.moneto.dto.GoalDTO;
 import com.moneto.entity.Goal;
 import com.moneto.entity.User;
 import com.moneto.repository.GoalRepository;
 import com.moneto.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -48,12 +51,8 @@ public class GoalService {
     public GoalDTO update(String email, Long id, GoalDTO dto) {
         User user = getUser(email);
 
-        Goal goal = goalRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Meta não encontrada"));
-
-        if (!goal.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Meta não pertence ao utilizador");
-        }
+        Goal goal = goalRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Meta não encontrada."));
 
         goal.setTitulo(dto.getTitulo());
         goal.setIcone(dto.getIcone());
@@ -65,18 +64,15 @@ public class GoalService {
         return toDTO(goalRepository.save(goal));
     }
 
+    @Transactional
     public GoalDTO addValue(String email, Long id, BigDecimal valor) {
         User user = getUser(email);
 
-        Goal goal = goalRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Meta não encontrada"));
-
-        if (!goal.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Meta não pertence ao utilizador");
-        }
+        Goal goal = goalRepository.findForUpdate(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Meta não encontrada."));
 
         if (valor == null || valor.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new RuntimeException("Valor inválido");
+            throw new BusinessException("Valor inválido");
         }
 
         BigDecimal atual = goal.getValorAtual() != null ? goal.getValorAtual() : BigDecimal.ZERO;
@@ -97,19 +93,15 @@ public class GoalService {
     public void delete(String email, Long id) {
         User user = getUser(email);
 
-        Goal goal = goalRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Meta não encontrada"));
-
-        if (!goal.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Meta não pertence ao utilizador");
-        }
+        Goal goal = goalRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Meta não encontrada."));
 
         goalRepository.delete(goal);
     }
 
     private User getUser(String email) {
         return userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Utilizador não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
     }
 
     private GoalDTO toDTO(Goal g) {

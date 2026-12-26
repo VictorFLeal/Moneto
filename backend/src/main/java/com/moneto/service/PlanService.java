@@ -25,7 +25,7 @@ public class PlanService implements CommandLineRunner {
         planRepository.saveAll(List.of(
                 criarPlano("start", 1, "MONETO Start", "R$ 0", "/ mês",
                         "Comece gratuitamente e sinta o valor", "Gratuito", "#4af0c4", false,
-                        "Cadastro de receitas e despesas|Dashboard simples|Categorias padrão|Até 100 transações por mês",
+                        "Cadastro de receitas e despesas|Dashboard simples|Categorias padrão|Até 30 lançamentos por mês",
                         "Sem IA|Sem WhatsApp|Sem relatórios avançados"),
 
                 criarPlano("essencial", 2, "MONETO Essencial", "R$ 44,90", "/ mês",

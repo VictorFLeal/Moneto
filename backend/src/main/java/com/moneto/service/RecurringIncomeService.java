@@ -1,5 +1,7 @@
 package com.moneto.service;
 
+import com.moneto.exception.BusinessException;
+import com.moneto.exception.NotFoundException;
 import com.moneto.entity.RecurringIncome;
 import com.moneto.entity.Transaction;
 import com.moneto.entity.User;
@@ -42,11 +44,11 @@ public class RecurringIncomeService {
         User user = getUser(email);
 
         if (income.getDescricao() == null || income.getDescricao().trim().isBlank()) {
-            throw new RuntimeException("Descrição é obrigatória.");
+            throw new BusinessException("Descrição é obrigatória.");
         }
 
         if (income.getValor() == null || income.getValor().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new RuntimeException("Valor deve ser maior que zero.");
+            throw new BusinessException("Valor deve ser maior que zero.");
         }
 
         String categoria = income.getCategoria() == null || income.getCategoria().isBlank()
@@ -70,19 +72,15 @@ public class RecurringIncomeService {
     public RecurringIncome update(String email, Long id, RecurringIncome income) {
         User user = getUser(email);
 
-        RecurringIncome existing = recurringIncomeRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Ganho fixo não encontrado."));
-
-        if (!existing.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Você não tem permissão para alterar este ganho fixo.");
-        }
+        RecurringIncome existing = recurringIncomeRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Ganho fixo não encontrado."));
 
         if (income.getDescricao() == null || income.getDescricao().trim().isBlank()) {
-            throw new RuntimeException("Descrição é obrigatória.");
+            throw new BusinessException("Descrição é obrigatória.");
         }
 
         if (income.getValor() == null || income.getValor().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new RuntimeException("Valor deve ser maior que zero.");
+            throw new BusinessException("Valor deve ser maior que zero.");
         }
 
         String categoria = income.getCategoria() == null || income.getCategoria().isBlank()
@@ -104,12 +102,8 @@ public class RecurringIncomeService {
     public void delete(String email, Long id) {
         User user = getUser(email);
 
-        RecurringIncome existing = recurringIncomeRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Ganho fixo não encontrado."));
-
-        if (!existing.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Você não tem permissão para excluir este ganho fixo.");
-        }
+        RecurringIncome existing = recurringIncomeRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Ganho fixo não encontrado."));
 
         recurringIncomeRepository.delete(existing);
     }
@@ -201,6 +195,6 @@ public class RecurringIncomeService {
 
     private User getUser(String email) {
         return userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Utilizador não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
     }
 }

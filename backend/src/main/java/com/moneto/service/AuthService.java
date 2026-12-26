@@ -5,142 +5,111 @@ import com.moneto.dto.AuthResponse;
 import com.moneto.dto.RegisterRequest;
 import com.moneto.dto.VerifyPhoneRequest;
 import com.moneto.entity.User;
+import com.moneto.exception.BusinessException;
 import com.moneto.repository.UserRepository;
 import com.moneto.security.InputSanitizer;
 import com.moneto.security.JwtUtil;
 import com.moneto.util.PhoneUtils;
-import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Optional;
 
+/** Cadastro, login, renovação de token e verificação de telefone. */
 @Service
 public class AuthService {
+
+    private static final int MAX_LOGIN_ATTEMPTS = 5;
+    private static final int LOCK_MINUTES = 15;
+    private static final int MAX_CODE_ATTEMPTS = 5;
+    private static final int CODE_MINUTES = 10;
+    private static final int RESEND_COOLDOWN_SECONDS = 30;
+    private static final String BEARER = "Bearer ";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
-    private final AuthenticationManager authManager;
     private final InputSanitizer sanitizer;
     private final WhatsAppService whatsAppService;
+    private final PlanAccessService planAccessService;
 
-    private static final int MAX_ATTEMPTS = 5;
-    private static final int LOCK_MINUTES = 15;
-    private static final int RESEND_COOLDOWN_SECONDS = 30;
+    // SecureRandom porque Math.random() é previsível, e este código protege uma conta.
+    private final SecureRandom random = new SecureRandom();
+    private final String dummyHash;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             JwtUtil jwtUtil,
-            AuthenticationManager authManager,
             InputSanitizer sanitizer,
-            WhatsAppService whatsAppService
+            WhatsAppService whatsAppService,
+            PlanAccessService planAccessService
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
-        this.authManager = authManager;
         this.sanitizer = sanitizer;
         this.whatsAppService = whatsAppService;
+        this.planAccessService = planAccessService;
+        this.dummyHash = passwordEncoder.encode("senha-que-ninguem-usa");
     }
 
-    // ========================
-    // REGISTER
-    // ========================
-    public AuthResponse register(RegisterRequest req) {
-
-        String email = sanitizer.sanitizeEmail(req.getEmail());
-        String nome = sanitizer.sanitize(req.getNome());
-        String sobrenome = sanitizer.sanitize(req.getSobrenome());
-        String telefone = PhoneUtils.normalize(req.getTelefone());
+    public AuthResponse register(RegisterRequest request) {
+        String email = sanitizer.sanitizeEmail(request.getEmail());
+        String telefone = PhoneUtils.normalize(request.getTelefone());
 
         if (!sanitizer.isValidEmail(email)) {
-            throw new RuntimeException("E-mail inválido.");
+            throw new BusinessException("E-mail inválido.");
         }
-
+        if (!PhoneUtils.isValid(telefone)) {
+            throw new BusinessException("Telefone inválido. Use DDD e número.");
+        }
         if (userRepository.existsByEmail(email)) {
-            throw new RuntimeException("E-mail já cadastrado.");
+            throw new BusinessException("E-mail já cadastrado.");
         }
-
         if (userRepository.existsByTelefone(telefone)) {
-            throw new RuntimeException("Telefone já cadastrado.");
+            throw new BusinessException("Telefone já cadastrado.");
         }
-
-        if (req.getPassword() == null || req.getPassword().length() < 8) {
-            throw new RuntimeException("Senha deve ter pelo menos 8 caracteres.");
-        }
-
-        String codigo = gerarCodigo();
 
         User user = new User();
-        user.setNome(nome);
-        user.setSobrenome(sobrenome);
+        user.setNome(sanitizer.sanitize(request.getNome()));
+        user.setSobrenome(sanitizer.sanitize(request.getSobrenome()));
         user.setEmail(email);
-        user.setPassword(passwordEncoder.encode(req.getPassword()));
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setTelefone(telefone);
-        user.setPerfil(req.getPerfil() != null ? req.getPerfil() : "individual");
-        user.setPlano(req.getPlano() != null ? req.getPlano() : "start");
-
+        user.setPerfil(request.getPerfil() != null ? request.getPerfil() : "individual");
+        planAccessService.alterarPlano(user, request.getPlano());
         user.setTelefoneVerificado(false);
-        user.setCodigoVerificacao(codigo);
-        user.setCodigoExpiraEm(LocalDateTime.now().plusMinutes(10));
-        user.setCodigoUltimoEnvio(LocalDateTime.now());
 
+        String codigo = novoCodigo(user);
         userRepository.save(user);
+        whatsAppService.sendVerificationCode(telefone, codigo);
 
-        whatsAppService.sendMessage(
-                telefone,
-                "🔐 Código de verificação MONETO:\n\n" +
-                        codigo +
-                        "\n\nVálido por 10 minutos."
-        );
-
-        String token = jwtUtil.generateToken(email);
-        String refreshToken = jwtUtil.generateRefreshToken(email);
-
-        return new AuthResponse(
-                token,
-                refreshToken,
-                user.getNome(),
-                email,
-                user.getPerfil(),
-                user.getPlano()
-        );
+        return toResponse(user);
     }
 
-    // ========================
-    // LOGIN
-    // ========================
-    public AuthResponse login(AuthRequest req) {
+    public AuthResponse login(AuthRequest request) {
+        Optional<User> found = userRepository.findByEmail(sanitizer.sanitizeEmail(request.getEmail()));
 
-        String email = sanitizer.sanitizeEmail(req.getEmail());
-
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new BadCredentialsException("Credenciais inválidas"));
-
-        if (user.isLocked()) {
-            throw new RuntimeException("Conta bloqueada temporariamente.");
+        if (found.isEmpty()) {
+            // Gasta o mesmo tempo de uma senha errada, para não revelar quais e-mails existem.
+            passwordEncoder.matches(request.getPassword(), dummyHash);
+            throw new BadCredentialsException("Credenciais inválidas");
         }
 
-        try {
-            authManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(email, req.getPassword())
-            );
-        } catch (BadCredentialsException e) {
+        User user = found.get();
 
-            Integer attempts = user.getFailedAttempts();
-            if (attempts == null) attempts = 0;
+        if (user.isLocked()) {
+            throw new BusinessException("Conta bloqueada por tentativas demais. Tente em alguns minutos.");
+        }
 
-            user.setFailedAttempts(attempts + 1);
-
-            if (user.getFailedAttempts() >= MAX_ATTEMPTS) {
-                user.setLockedUntil(LocalDateTime.now().plusMinutes(LOCK_MINUTES));
-            }
-
-            userRepository.save(user);
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            registrarFalha(user);
             throw new BadCredentialsException("Credenciais inválidas");
         }
 
@@ -149,99 +118,108 @@ public class AuthService {
         user.setLastLogin(LocalDateTime.now());
         userRepository.save(user);
 
-        String token = jwtUtil.generateToken(email);
-        String refreshToken = jwtUtil.generateRefreshToken(email);
-
-        return new AuthResponse(
-                token,
-                refreshToken,
-                user.getNome(),
-                email,
-                user.getPerfil(),
-                user.getPlano()
-        );
+        return toResponse(user);
     }
 
-    // ========================
-    // VERIFY PHONE
-    // ========================
-    public String verifyPhone(VerifyPhoneRequest req) {
-
-        String telefone = PhoneUtils.normalize(req.getTelefone());
-
-        User user = userRepository.findByTelefone(telefone)
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
-
-        if (user.getCodigoVerificacao() == null) {
-            throw new RuntimeException("Nenhum código gerado.");
+    /** Troca um refresh token válido por um par novo. Um access token não é aceito aqui. */
+    public AuthResponse refresh(String authorization) {
+        if (authorization == null || !authorization.startsWith(BEARER)) {
+            throw new BadCredentialsException("Token ausente");
         }
 
-        if (user.getCodigoExpiraEm() == null) {
-            throw new RuntimeException("Código sem data de expiração.");
+        return jwtUtil.readRefreshToken(authorization.substring(BEARER.length()))
+                .flatMap(token -> userRepository.findByEmail(token.email())
+                        .filter(user -> user.getTokenVersion() == token.version()))
+                .map(this::toResponse)
+                .orElseThrow(() -> new BadCredentialsException("Token inválido"));
+    }
+
+    public String verifyPhone(VerifyPhoneRequest request) {
+        User user = userRepository.findByTelefone(PhoneUtils.normalize(request.getTelefone()))
+                .filter(u -> u.getCodigoVerificacao() != null
+                        && u.getCodigoExpiraEm() != null
+                        && u.getCodigoExpiraEm().isAfter(LocalDateTime.now()))
+                .orElseThrow(() -> new BusinessException("Código inválido ou expirado."));
+
+        // Seis dígitos dão 1 milhão de opções. Sem limite, um robô acharia o código.
+        if (user.getCodigoTentativas() >= MAX_CODE_ATTEMPTS) {
+            throw new BusinessException("Muitas tentativas. Peça um novo código.");
         }
 
-        if (user.getCodigoExpiraEm().isBefore(LocalDateTime.now())) {
-            throw new RuntimeException("Código expirado.");
-        }
-
-        if (!user.getCodigoVerificacao().equals(req.getCodigo())) {
-            throw new RuntimeException("Código inválido.");
+        if (!mesmoCodigo(user.getCodigoVerificacao(), request.getCodigo())) {
+            user.setCodigoTentativas(user.getCodigoTentativas() + 1);
+            userRepository.save(user);
+            throw new BusinessException("Código inválido ou expirado.");
         }
 
         user.setTelefoneVerificado(true);
         user.setCodigoVerificacao(null);
         user.setCodigoExpiraEm(null);
-
+        user.setCodigoTentativas(0);
         userRepository.save(user);
 
-        return "Telefone verificado com sucesso ✅";
+        return "Telefone verificado com sucesso.";
     }
 
-    // ========================
-    // 🔥 RESEND CODE (NOVO)
-    // ========================
+    /** A resposta é sempre a mesma, para não revelar quais telefones têm conta. */
     public String resendCode(String telefone) {
-
         String normalized = PhoneUtils.normalize(telefone);
 
-        User user = userRepository.findByTelefone(normalized)
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+        userRepository.findByTelefone(normalized)
+                .filter(user -> !Boolean.TRUE.equals(user.getTelefoneVerificado()))
+                .filter(this::podeReenviar)
+                .ifPresent(user -> {
+                    String codigo = novoCodigo(user);
+                    userRepository.save(user);
+                    whatsAppService.sendVerificationCode(normalized, codigo);
+                });
 
-        if (Boolean.TRUE.equals(user.getTelefoneVerificado())) {
-            throw new RuntimeException("Telefone já verificado.");
-        }
-
-        if (user.getCodigoUltimoEnvio() != null &&
-                user.getCodigoUltimoEnvio()
-                        .plusSeconds(RESEND_COOLDOWN_SECONDS)
-                        .isAfter(LocalDateTime.now())) {
-
-            throw new RuntimeException("Aguarde 30 segundos antes de solicitar outro código.");
-        }
-
-        String codigo = gerarCodigo();
-
-        user.setCodigoVerificacao(codigo);
-        user.setCodigoExpiraEm(LocalDateTime.now().plusMinutes(10));
-        user.setCodigoUltimoEnvio(LocalDateTime.now());
-
-        userRepository.save(user);
-
-        whatsAppService.sendMessage(
-                normalized,
-                "🔐 Novo código MONETO:\n\n" +
-                        codigo +
-                        "\n\nVálido por 10 minutos."
-        );
-
-        return "Código reenviado com sucesso";
+        return "Se o número estiver pendente de verificação, você receberá um novo código.";
     }
 
-    // ========================
-    // GERAR CÓDIGO
-    // ========================
-    private String gerarCodigo() {
-        int code = (int) (Math.random() * 900000) + 100000;
-        return String.valueOf(code);
+    private void registrarFalha(User user) {
+        int attempts = (user.getFailedAttempts() == null ? 0 : user.getFailedAttempts()) + 1;
+
+        if (attempts >= MAX_LOGIN_ATTEMPTS) {
+            user.setLockedUntil(LocalDateTime.now().plusMinutes(LOCK_MINUTES));
+            attempts = 0;
+        }
+
+        user.setFailedAttempts(attempts);
+        userRepository.save(user);
+    }
+
+    private boolean podeReenviar(User user) {
+        return user.getCodigoUltimoEnvio() == null
+                || user.getCodigoUltimoEnvio().plusSeconds(RESEND_COOLDOWN_SECONDS).isBefore(LocalDateTime.now());
+    }
+
+    private String novoCodigo(User user) {
+        String codigo = String.format("%06d", random.nextInt(1_000_000));
+        LocalDateTime now = LocalDateTime.now();
+
+        user.setCodigoVerificacao(codigo);
+        user.setCodigoExpiraEm(now.plusMinutes(CODE_MINUTES));
+        user.setCodigoUltimoEnvio(now);
+        user.setCodigoTentativas(0);
+        return codigo;
+    }
+
+    private boolean mesmoCodigo(String esperado, String recebido) {
+        return MessageDigest.isEqual(
+                esperado.getBytes(StandardCharsets.UTF_8),
+                recebido.trim().getBytes(StandardCharsets.UTF_8)
+        );
+    }
+
+    private AuthResponse toResponse(User user) {
+        return new AuthResponse(
+                jwtUtil.generateToken(user.getEmail(), user.getTokenVersion()),
+                jwtUtil.generateRefreshToken(user.getEmail(), user.getTokenVersion()),
+                user.getNome(),
+                user.getEmail(),
+                user.getPerfil(),
+                user.getPlano()
+        );
     }
 }

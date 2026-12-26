@@ -1,5 +1,6 @@
 package com.moneto.service;
 
+import com.moneto.exception.NotFoundException;
 import com.moneto.dto.BusinessEntryDTO;
 import com.moneto.entity.BusinessEntry;
 import com.moneto.entity.User;
@@ -17,10 +18,16 @@ public class BusinessService {
 
     private final BusinessEntryRepository businessEntryRepository;
     private final UserRepository userRepository;
+    private final PlanAccessService planAccessService;
 
-    public BusinessService(BusinessEntryRepository businessEntryRepository, UserRepository userRepository) {
+    public BusinessService(
+            BusinessEntryRepository businessEntryRepository,
+            UserRepository userRepository,
+            PlanAccessService planAccessService
+    ) {
         this.businessEntryRepository = businessEntryRepository;
         this.userRepository = userRepository;
+        this.planAccessService = planAccessService;
     }
 
     public List<BusinessEntryDTO> findAll(String email) {
@@ -49,8 +56,9 @@ public class BusinessService {
     }
 
     public BusinessEntryDTO update(String email, Long id, BusinessEntryDTO dto) {
-        BusinessEntry entry = businessEntryRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Registro empresarial não encontrado"));
+        User user = getUser(email);
+        BusinessEntry entry = businessEntryRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Registro empresarial não encontrado."));
 
         entry.setDescricao(dto.getDescricao());
         entry.setTipo(dto.getTipo());
@@ -64,7 +72,10 @@ public class BusinessService {
     }
 
     public void delete(String email, Long id) {
-        businessEntryRepository.deleteById(id);
+        User user = getUser(email);
+        BusinessEntry entry = businessEntryRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Registro empresarial não encontrado."));
+        businessEntryRepository.delete(entry);
     }
 
     public Map<String, Object> summary(String email) {
@@ -102,9 +113,12 @@ public class BusinessService {
         return map;
     }
 
+    /** Toda operação passa por aqui: carrega o usuário e confere se o plano dá acesso. */
     private User getUser(String email) {
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Utilizador não encontrado"));
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
+        planAccessService.validarModoEmpresa(user);
+        return user;
     }
 
     private BusinessEntryDTO toDTO(BusinessEntry entry) {

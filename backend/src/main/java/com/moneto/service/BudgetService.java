@@ -1,5 +1,7 @@
 package com.moneto.service;
 
+import com.moneto.exception.BusinessException;
+import com.moneto.exception.NotFoundException;
 import com.moneto.entity.Budget;
 import com.moneto.entity.Category;
 import com.moneto.entity.User;
@@ -36,7 +38,8 @@ public class BudgetService {
     }
 
     public List<Budget> getAll(String email) {
-        User user = userRepo.findByEmail(email).orElseThrow();
+        User user = userRepo.findByEmail(email)
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
         categoryService.ensureDefaultCategories(user);
 
@@ -56,19 +59,20 @@ public class BudgetService {
     }
 
     public Budget create(String email, Budget b) {
-        User user = userRepo.findByEmail(email).orElseThrow();
+        User user = userRepo.findByEmail(email)
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
         String categoria = b.getCategoria() != null ? b.getCategoria().trim() : "";
 
         if (categoria.isBlank()) {
-            throw new RuntimeException("Categoria é obrigatória.");
+            throw new BusinessException("Categoria é obrigatória.");
         }
 
         Category category = categoryService.findOrCreate(user, categoria, "DESPESA", b.getIcone());
         String categoriaFinal = category.getNome();
 
         if (repo.findByUserIdAndCategoriaIgnoreCase(user.getId(), categoriaFinal).isPresent()) {
-            throw new RuntimeException("Já existe um orçamento para essa categoria.");
+            throw new BusinessException("Já existe um orçamento para essa categoria.");
         }
 
         Budget budget = new Budget();
@@ -81,18 +85,16 @@ public class BudgetService {
     }
 
     public Budget update(String email, Long id, Budget b) {
-        User user = userRepo.findByEmail(email).orElseThrow();
+        User user = userRepo.findByEmail(email)
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
-        Budget existing = repo.findById(id).orElseThrow();
-
-        if (!existing.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Você não tem permissão para alterar este orçamento.");
-        }
+        Budget existing = repo.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Orçamento não encontrado."));
 
         String categoria = b.getCategoria() != null ? b.getCategoria().trim() : "";
 
         if (categoria.isBlank()) {
-            throw new RuntimeException("Categoria é obrigatória.");
+            throw new BusinessException("Categoria é obrigatória.");
         }
 
         Category category = categoryService.findOrCreate(user, categoria, "DESPESA", b.getIcone());
@@ -101,7 +103,7 @@ public class BudgetService {
         repo.findByUserIdAndCategoriaIgnoreCase(user.getId(), categoriaFinal)
                 .ifPresent(other -> {
                     if (!other.getId().equals(id)) {
-                        throw new RuntimeException("Já existe um orçamento para essa categoria.");
+                        throw new BusinessException("Já existe um orçamento para essa categoria.");
                     }
                 });
 
@@ -113,13 +115,11 @@ public class BudgetService {
     }
 
     public void delete(String email, Long id) {
-        User user = userRepo.findByEmail(email).orElseThrow();
+        User user = userRepo.findByEmail(email)
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
-        Budget existing = repo.findById(id).orElseThrow();
-
-        if (!existing.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Você não tem permissão para excluir este orçamento.");
-        }
+        Budget existing = repo.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new NotFoundException("Orçamento não encontrado."));
 
         if (DEFAULT_CATEGORIES.stream().anyMatch(c -> c.equalsIgnoreCase(existing.getCategoria()))) {
             existing.setLimite(BigDecimal.ZERO);

@@ -5,10 +5,14 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
+
+    Optional<Transaction> findByIdAndUserId(Long id, Long userId);
 
     List<Transaction> findByUserId(Long userId);
 
@@ -42,5 +46,5 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     );
 
     @Query("SELECT COALESCE(SUM(t.valor), 0) FROM Transaction t WHERE t.user.id = :userId AND t.tipo = :tipo")
-    Double sumByUserIdAndTipo(@Param("userId") Long userId, @Param("tipo") String tipo);
+    BigDecimal sumByUserIdAndTipo(@Param("userId") Long userId, @Param("tipo") String tipo);
 }
