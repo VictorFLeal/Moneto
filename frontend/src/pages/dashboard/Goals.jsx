@@ -1,7 +1,7 @@
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Target, Trash2 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { getGoals, createGoal, deleteGoal, addGoalValue } from '../../services/api'
-import { confirmDialog, toast } from '../../components/ui/feedback'
+import { confirmDialog, toast } from '../../components/ui/notify'
 
 function parseMoney(value) {
   if (!value) return 0
@@ -32,6 +32,13 @@ function formatCurrency(value) {
   })
 }
 
+// Metas antigas gravaram este emoji como padrão. Ele vira o ícone; qualquer outro é escolha do usuário e fica.
+const OLD_DEFAULT_ICON = '🎯'
+
+function GoalIcon({ icone }) {
+  return icone && icone !== OLD_DEFAULT_ICON ? icone : <Target size={20} color="var(--accent)" aria-hidden="true" />
+}
+
 export default function Goals() {
   const [goals, setGoals] = useState([])
   const [loading, setLoading] = useState(true)
@@ -43,7 +50,7 @@ export default function Goals() {
 
   const [newGoal, setNewGoal] = useState({
     titulo: '',
-    icone: '🎯',
+    icone: '',
     valorMeta: '',
     prazo: ''
   })
@@ -77,7 +84,7 @@ export default function Goals() {
 
       await createGoal({
         titulo: newGoal.titulo,
-        icone: newGoal.icone,
+        icone: newGoal.icone.trim() || null,
         valorMeta,
         valorAtual: 0,
         prazo: newGoal.prazo || null,
@@ -86,7 +93,7 @@ export default function Goals() {
 
       setNewGoal({
         titulo: '',
-        icone: '🎯',
+        icone: '',
         valorMeta: '',
         prazo: ''
       })
@@ -144,14 +151,6 @@ export default function Goals() {
 
   const active = goals.filter(g => g.status === 'ativa')
   const completed = goals.filter(g => g.status === 'concluida')
-
-  const colors = [
-    'var(--accent)',
-    'var(--blue-l)',
-    'var(--accent2)',
-    'var(--red)',
-    '#a855f7'
-  ]
 
   if (loading) {
     return (
@@ -214,12 +213,16 @@ export default function Goals() {
             gap: 10,
             marginBottom: 10
           }}>
-            <input
-              style={styles.input}
-              placeholder="🎯"
-              value={newGoal.icone}
-              onChange={e => setNewGoal(p => ({ ...p, icone: e.target.value }))}
-            />
+            <div style={styles.iconField}>
+              <input
+                style={{ ...styles.input, textAlign: 'center' }}
+                aria-label="Emoji da meta (opcional)"
+                title="Emoji da meta (opcional)"
+                value={newGoal.icone}
+                onChange={e => setNewGoal(p => ({ ...p, icone: e.target.value }))}
+              />
+              {!newGoal.icone && <Target size={18} style={styles.iconHint} aria-hidden="true" />}
+            </div>
 
             <input
               style={styles.input}
@@ -286,7 +289,7 @@ export default function Goals() {
             opacity: 0.3,
             marginBottom: 12
           }}>
-            🎯
+            <Target size={40} aria-hidden="true" />
           </div>
 
           <div style={{
@@ -307,7 +310,7 @@ export default function Goals() {
         </div>
       ) : (
         <div style={styles.g2}>
-          {active.map((g, i) => {
+          {active.map(g => {
             const valorAtual = Number(g.valorAtual || 0)
             const valorMeta = Number(g.valorMeta || 0)
 
@@ -315,7 +318,7 @@ export default function Goals() {
               ? Math.min(Math.round((valorAtual / valorMeta) * 100), 100)
               : 0
 
-            const color = colors[i % colors.length]
+            const color = 'var(--accent)'
             const left = Math.max(valorMeta - valorAtual, 0)
 
             return (
@@ -323,9 +326,9 @@ export default function Goals() {
                 <div style={styles.goalHeader}>
                   <div style={{
                     ...styles.goalIcon,
-                    background: color + '22'
+                    background: 'color-mix(in srgb, var(--accent) 12%, transparent)'
                   }}>
-                    {g.icone || '🎯'}
+                    <GoalIcon icone={g.icone} />
                   </div>
 
                   <div style={{ flex: 1 }}>
@@ -462,7 +465,7 @@ export default function Goals() {
                   width: 40,
                   height: 40,
                   borderRadius: 12,
-                  background: 'rgba(62,207,142,0.1)',
+                  background: 'color-mix(in srgb, var(--accent) 10%, transparent)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -491,8 +494,8 @@ export default function Goals() {
                   fontSize: 12,
                   fontWeight: 600,
                   color: 'var(--accent)',
-                  background: 'rgba(62,207,142,0.1)',
-                  border: '1px solid rgba(62,207,142,0.2)',
+                  background: 'color-mix(in srgb, var(--accent) 10%, transparent)',
+                  border: '1px solid color-mix(in srgb, var(--accent) 20%, transparent)',
                   padding: '3px 10px',
                   borderRadius: 20
                 }}>
@@ -594,6 +597,18 @@ const styles = {
     marginBottom: 16
   },
 
+  iconField: {
+    position: 'relative'
+  },
+
+  iconHint: {
+    position: 'absolute',
+    inset: 0,
+    margin: 'auto',
+    color: 'var(--muted)',
+    pointerEvents: 'none'
+  },
+
   goalIcon: {
     width: 44,
     height: 44,
@@ -641,8 +656,8 @@ const styles = {
   },
 
   btnAdd: {
-    background: 'var(--blue)',
-    color: '#fff',
+    background: 'var(--action)',
+    color: 'var(--on-action)',
     border: 'none',
     borderRadius: 9,
     padding: '9px 18px',
@@ -652,8 +667,8 @@ const styles = {
   },
 
   btnPrimary: {
-    background: 'var(--blue)',
-    color: '#fff',
+    background: 'var(--action)',
+    color: 'var(--on-action)',
     border: 'none',
     borderRadius: 9,
     padding: '10px 20px',

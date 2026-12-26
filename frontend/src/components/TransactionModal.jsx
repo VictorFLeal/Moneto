@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import api, { createTransaction, updateTransaction } from '../services/api'
-import { errorMessage, todayISO } from '../utils/format'
-import { toast } from './ui/feedback'
+import { errorMessage, formatDate, todayISO } from '../utils/format'
+import { toast } from './ui/notify'
 import Modal from './ui/Modal'
 
 const empty = { tipo: 'DESPESA', valor: '', descricao: '', categoria: '', data: todayISO() }
@@ -40,7 +40,8 @@ export default function TransactionModal({ transaction, onClose, onSuccess }) {
     try {
       if (transaction) await updateTransaction(transaction.id, payload)
       else await createTransaction(payload)
-      toast.success(transaction ? 'Transação atualizada.' : 'Transação salva.')
+      const scheduled = payload.data > todayISO() ? ` para ${formatDate(payload.data)}. Veja em Transações > Futuras` : ''
+      toast.success(`${transaction ? 'Transação atualizada' : 'Transação salva'}${scheduled}`)
       onClose()
       onSuccess?.()
     } catch (err) {

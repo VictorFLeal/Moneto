@@ -1,9 +1,53 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
+import Logo from '../components/ui/Logo'
 import { login } from '../services/api'
-import { errorMessage } from '../utils/format'
+import { errorMessage, formatMoney } from '../utils/format'
 import { getToken, saveSession } from '../utils/session'
+
+// Dados inventados, só para mostrar o produto. O saldo é somado aqui para a conta sempre fechar.
+const exampleOpening = 640
+const exampleEntries = [
+  { date: '05 dez', name: 'Salário', value: 3200 },
+  { date: '10 dez', name: 'Aluguel', value: -1150 },
+  { date: '12 dez', name: 'Mercado', value: -486.3 },
+  { date: '15 dez', name: 'Internet', value: -94.9 },
+]
+const STEP_MS = 140
+
+// As linhas entram em sequência, o saldo acompanha a conta e a linha dupla fecha no fim.
+// O estado fica só aqui: o formulário não espera nem é redesenhado pela animação.
+function ExampleStatement() {
+  const [shown, setShown] = useState(() => (
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ? exampleEntries.length : 0
+  ))
+  const done = shown === exampleEntries.length
+
+  useEffect(() => {
+    if (done) return
+    const timer = setTimeout(() => setShown(n => n + 1), STEP_MS)
+    return () => clearTimeout(timer)
+  }, [shown, done])
+
+  const balance = exampleEntries.slice(0, shown).reduce((total, e) => total + e.value, exampleOpening)
+
+  return (
+    <figure className="example">
+      <figcaption><strong>Extrato de dezembro</strong><span>Exemplo</span></figcaption>
+      <dl className="ledger">
+        <div><dt><span className="ledger-date" />Saldo anterior</dt><dd>{formatMoney(exampleOpening)}</dd></div>
+        {exampleEntries.map((e, i) => (
+          <div key={e.name} className={i < shown ? '' : 'waiting'}>
+            <dt><span className="ledger-date">{e.date}</span>{e.name}</dt>
+            <dd className={e.value > 0 ? 'positive' : ''}>{e.value > 0 ? '+' : '−'} {formatMoney(Math.abs(e.value))}</dd>
+          </div>
+        ))}
+        <div className={`closing balance-total ${done ? '' : 'open'}`}><dt><span className="ledger-date" />Saldo hoje</dt><dd>{formatMoney(balance)}</dd></div>
+      </dl>
+    </figure>
+  )
+}
 
 export default function Login() {
   const navigate = useNavigate()
@@ -35,16 +79,17 @@ export default function Login() {
   return (
     <div className="auth">
       <section className="auth-intro">
-        <span className="logo">Moneto</span>
+        <Logo size={36} />
         <div>
-          <h2>Saiba para onde vai o seu dinheiro.</h2>
-          <p>Registre gastos em segundos, defina limites por categoria e acompanhe suas metas em um só lugar.</p>
+          <h2>Saiba para onde vai o seu dinheiro</h2>
+          <p>Registre gastos, defina limites por categoria e acompanhe suas metas em um só lugar</p>
+          <ExampleStatement />
         </div>
       </section>
 
       <main className="auth-form">
         <form onSubmit={handleSubmit}>
-          <span className="logo only-mobile">Moneto</span>
+          <Logo size={36} className="only-mobile" />
           <h1>Entrar</h1>
           <p className="text-muted">Não tem conta? <Link to="/register" className="link">Criar conta</Link></p>
 

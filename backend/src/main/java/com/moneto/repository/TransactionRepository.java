@@ -18,11 +18,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     List<Transaction> findByUserIdOrderByDataDesc(Long userId);
 
-    List<Transaction> findByUserIdAndDataBetweenOrderByDataDesc(
-            Long userId,
-            LocalDate start,
-            LocalDate end
-    );
+    List<Transaction> findByUserIdAndDataGreaterThanEqualOrderByDataDesc(Long userId, LocalDate start);
 
     long countByUserIdAndDataBetween(
             Long userId,

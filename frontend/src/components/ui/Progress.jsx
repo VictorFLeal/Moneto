@@ -1,6 +1,6 @@
 const levelOf = percent => (percent >= 100 ? 'danger' : percent >= 80 ? 'warning' : 'ok')
 
-export default function Progress({ label, percent, neutral = false }) {
+export default function Progress({ label, percent }) {
   return (
     <div
       className="progress"
@@ -10,7 +10,7 @@ export default function Progress({ label, percent, neutral = false }) {
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <span className={neutral ? 'neutral' : levelOf(percent)} style={{ width: `${Math.min(percent, 100)}%` }} />
+      <span className={levelOf(percent)} style={{ width: `${Math.min(percent, 100)}%` }} />
     </div>
   )
 }

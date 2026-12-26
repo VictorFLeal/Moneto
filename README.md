@@ -8,7 +8,7 @@ O projeto nasceu de uma necessidade real: organizar as finanças do dia a dia de
 
 ## Telas
 
-![Tela inicial com saldo, avisos, transações e orçamento](docs/images/inicio.png)
+![Tela inicial com extrato do mês, gráfico do saldo dia a dia, avisos e últimas transações](docs/images/inicio.png)
 
 | Transações | Celular |
 |---|---|
@@ -22,11 +22,11 @@ Os dados das imagens são fictícios.
 - Receitas, despesas e ganhos mensais fixos
 - Categorias e orçamentos
 - Metas financeiras e reservas
-- Controle de dívidas com as estratégias Avalanche, Snowball e Híbrida
+- Controle de dívidas com as estratégias Avalanche, Bola de Neve e Híbrida, com simulação mês a mês
 - Dashboard, relatórios e calendário financeiro
 - Módulo Business para lançamentos de negócios
 - Recursos liberados por plano
-
+- Saldo de hoje separado do previsto no fim do mês, com gráfico dia a dia
 - Avisos de orçamento, saldo do mês e metas perto do prazo
 - Lançamento por mensagem de WhatsApp, com OpenAI quando a frase é mais complexa
 
@@ -39,7 +39,7 @@ Os dados das imagens são fictícios.
 | Back-end | Java 17, Spring Boot 3, Spring Security, Spring Data JPA, Hibernate, Maven |
 | Front-end | React, Vite, React Router, Axios, Lucide |
 | Banco de dados | PostgreSQL |
-| Testes | JUnit 5, Mockito, MockMvc, H2 |
+| Testes | JUnit 5, Mockito, MockMvc e H2 na API; `node:test` no front-end |
 | Integrações | WhatsApp Cloud API, OpenAI API |
 
 ## Arquitetura
@@ -79,7 +79,7 @@ Como cada parte funciona e o motivo das escolhas: [docs/ARQUITETURA.md](docs/ARQ
 
 ## Como rodar
 
-Requisitos: Java 17, Maven, Node.js 20.19 ou superior e Docker.
+Requisitos: Java 17, Maven, Node.js 22.12 ou superior e Docker.
 
 **1. Banco de dados**
 
@@ -106,6 +106,7 @@ Defina as variáveis de ambiente no terminal ou no IntelliJ (Run > Edit Configur
 |---|---|
 | `CORS_ALLOWED_ORIGINS` | endereços do front-end, separados por vírgula |
 | `FORWARD_HEADERS_STRATEGY` | `native` quando a API está atrás de um proxy (Railway, Render) |
+| `APP_TIMEZONE` | fuso do servidor; o padrão é `America/Sao_Paulo` |
 | `PLANS_SELF_SERVICE` | `false` impede o usuário de trocar de plano sozinho |
 | `OPENAI_API_KEY` | chave da OpenAI |
 | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | envio de mensagens |
@@ -133,12 +134,21 @@ O app abre em `http://localhost:5173`. Para usar outra API, defina `VITE_API_URL
 
 ## Testes
 
+API, com um banco em memória:
+
 ```bash
 cd backend
 mvn verify
 ```
 
-Os testes sobem a API com um banco em memória. O GitHub Actions roda os testes, o lint e o build a cada envio.
+Front-end, com o cálculo do saldo e a simulação das dívidas:
+
+```bash
+cd frontend
+npm test
+```
+
+O GitHub Actions roda os testes das duas partes, o lint e o build em cada pull request e em cada envio para a `main`.
 
 ## Autor
 

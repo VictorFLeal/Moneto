@@ -1,19 +1,25 @@
-import { useEffect, useState } from 'react'
-import { setFeedbackListener } from './feedback'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { setFeedbackListener } from './notify'
 import Modal from './Modal'
 
 export default function Feedback() {
   const [toasts, setToasts] = useState([])
   const [confirm, setConfirm] = useState(null)
+  const timers = useRef({})
+
+  const dismiss = id => setToasts(list => list.filter(t => t.id !== id))
 
   useEffect(() => setFeedbackListener(event => {
     if (event.kind === 'confirm') {
       setConfirm(event)
       return
     }
-    const id = crypto.randomUUID()
-    setToasts(list => [...list, { ...event, id }])
-    setTimeout(() => setToasts(list => list.filter(t => t.id !== id)), 4000)
+    // O texto identifica o aviso: se ele já está na tela, só o tempo recomeça.
+    const id = `${event.level}:${event.message}`
+    clearTimeout(timers.current[id])
+    timers.current[id] = setTimeout(() => dismiss(id), event.link ? 8000 : 4000)
+    setToasts(list => (list.some(t => t.id === id) ? list : [...list, { ...event, id }]))
   }), [])
 
   function answer(value) {
@@ -24,7 +30,14 @@ export default function Feedback() {
   return (
     <>
       <div className="toasts" role="status" aria-live="polite">
-        {toasts.map(t => <div key={t.id} className={`toast ${t.level}`}>{t.message}</div>)}
+        {toasts.map(t => (
+          <div key={t.id} className={`toast ${t.level}`}>
+            <span>{t.message}</span>
+            {t.link && (
+              <Link to={t.link.to} className="btn btn-primary" onClick={() => { dismiss(t.id); t.link.onClick?.() }}>{t.link.label}</Link>
+            )}
+          </div>
+        ))}
       </div>
 
       {confirm && (

@@ -44,11 +44,10 @@ public class TransactionService {
         recurringIncomeService.processMonthlyIncomes(user);
 
         if (planAccessService.isStart(user)) {
-            LocalDate inicioMes = LocalDate.now().withDayOfMonth(1);
-            LocalDate fimMes = LocalDate.now().withDayOfMonth(LocalDate.now().lengthOfMonth());
-
+            // O Start não vê o histórico, mas vê o que já agendou para os próximos meses.
             return transactionRepository
-                    .findByUserIdAndDataBetweenOrderByDataDesc(user.getId(), inicioMes, fimMes)
+                    .findByUserIdAndDataGreaterThanEqualOrderByDataDesc(
+                            user.getId(), LocalDate.now().withDayOfMonth(1))
                     .stream()
                     .map(this::toDTO)
                     .toList();

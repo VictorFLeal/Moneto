@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import api from '../../services/api'
 import useIsMobile from '../../hooks/useIsMobile'
-import { confirmDialog, toast as notify } from '../../components/ui/feedback'
+import { confirmDialog, toast as notify } from '../../components/ui/notify'
 import { Trash2 } from 'lucide-react'
 import { clearSession, updateUser } from '../../utils/session'
 
@@ -31,7 +31,7 @@ const NAV = [
   { id: 'orcamento',     label: 'Orçamento',      icon: icons.budget },
   { id: 'notificacoes',  label: 'Notificações',   icon: icons.bell },
   { id: 'seguranca',     label: 'Segurança',      icon: icons.lock },
-  { id: 'logout',        label: 'Sair da conta',  icon: icons.logout, danger: true },
+  { id: 'logout',        label: 'Sair da conta',  icon: icons.logout },
 ]
 
 const BUDGET_CATS = [
@@ -61,8 +61,8 @@ function Toggle({ checked, onChange }) {
         height: 24,
         borderRadius: 12,
         cursor: 'pointer',
-        background: checked ? 'var(--blue)' : 'rgba(255,255,255,0.08)',
-        border: `1.5px solid ${checked ? 'var(--blue)' : 'rgba(255,255,255,0.1)'}`,
+        background: checked ? 'var(--accent)' : 'rgba(255,255,255,0.08)',
+        border: `1.5px solid ${checked ? 'var(--accent)' : 'rgba(255,255,255,0.1)'}`,
         position: 'relative',
         transition: 'all 0.22s ease',
         flexShrink: 0,
@@ -75,38 +75,10 @@ function Toggle({ checked, onChange }) {
         width: 16,
         height: 16,
         borderRadius: '50%',
-        background: '#fff',
+        background: checked ? 'var(--on-action)' : 'var(--soft)',
         boxShadow: '0 1px 4px rgba(0,0,0,0.3)',
         transition: 'left 0.22s ease',
       }} />
-    </div>
-  )
-}
-
-function Toast({ msg, type, isMobile }) {
-  if (!msg) return null
-
-  return (
-    <div style={{
-      position: 'fixed',
-      bottom: isMobile ? 12 : 28,
-      right: isMobile ? 12 : 28,
-      left: isMobile ? 12 : 'auto',
-      zIndex: 999,
-      background: type === 'success' ? 'rgba(62,207,142,0.12)' : 'rgba(244,124,124,0.12)',
-      border: `1px solid ${type === 'success' ? 'rgba(62,207,142,0.35)' : 'rgba(244,124,124,0.35)'}`,
-      color: type === 'success' ? '#3ecf8e' : '#f06a6a',
-      borderRadius: 12,
-      padding: '12px 20px',
-      fontSize: 13,
-      fontWeight: 600,
-      backdropFilter: 'blur(12px)',
-      display: 'flex',
-      alignItems: 'center',
-      gap: 8,
-      animation: 'slideUp 0.25s ease',
-    }}>
-      {type === 'success' ? '✓' : '✕'} {msg}
     </div>
   )
 }
@@ -134,12 +106,12 @@ function SectionTitle({ icon, label }) {
         width: 34,
         height: 34,
         borderRadius: 10,
-        background: 'rgba(53,99,233,0.12)',
-        border: '1px solid rgba(53,99,233,0.2)',
+        background: 'var(--tint)',
+        border: '1px solid var(--border-strong)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        color: 'var(--blue-l)',
+        color: 'var(--soft)',
         flexShrink: 0,
       }}>
         <Icon d={icon} size={15} />
@@ -156,7 +128,7 @@ function FieldLabel({ children }) {
       fontSize: 11,
       fontWeight: 600,
       letterSpacing: 0.4,
-      color: 'rgba(240,246,255,0.45)',
+      color: 'var(--muted)',
       marginBottom: 7,
       textTransform: 'uppercase',
     }}>
@@ -210,8 +182,8 @@ function SaveButton({ onClick, loading, label = 'Salvar alterações', isMobile 
       onClick={onClick}
       disabled={loading}
       style={{
-        background: 'var(--blue)',
-        color: '#fff',
+        background: 'var(--action)',
+        color: 'var(--on-action)',
         border: 'none',
         borderRadius: 10,
         padding: '11px 24px',
@@ -233,8 +205,8 @@ function SaveButton({ onClick, loading, label = 'Salvar alterações', isMobile 
           <span style={{
             width: 13,
             height: 13,
-            border: '2px solid rgba(255,255,255,0.3)',
-            borderTopColor: '#fff',
+            border: '2px solid color-mix(in srgb, currentColor 30%, transparent)',
+            borderTopColor: 'currentColor',
             borderRadius: '50%',
             animation: 'spin 0.7s linear infinite',
             display: 'inline-block',
@@ -253,7 +225,14 @@ function Divider() {
 export default function Settings() {
   const navigate = useNavigate()
 
-  const [active, setActive] = useState('perfil')
+  const location = useLocation()
+  const [active, setActive] = useState(location.hash === '#plano' ? 'plano' : 'perfil')
+  // "Ver planos" também precisa abrir a aba quando a pessoa já está em Configurações.
+  const [lastVisit, setLastVisit] = useState(location.key)
+  if (location.key !== lastVisit) {
+    setLastVisit(location.key)
+    if (location.hash === '#plano') setActive('plano')
+  }
   const [data, setData] = useState(null)
   const [plans, setPlans] = useState([])
   const [categories, setCategories] = useState([])
@@ -273,7 +252,6 @@ export default function Settings() {
   const [saving, setSaving] = useState(false)
   const [savingBudget, setSavingBudget] = useState(false)
   const [savingIncome, setSavingIncome] = useState(false)
-  const [toast, setToast] = useState({ msg: '', type: 'success' })
   const isMobile = useIsMobile()
 
   const [senhaAtual, setSenhaAtual] = useState('')
@@ -284,8 +262,8 @@ export default function Settings() {
   const [showSC, setShowSC] = useState(false)
 
   function showToast(msg, type = 'success') {
-    setToast({ msg, type })
-    setTimeout(() => setToast({ msg: '', type: 'success' }), 3500)
+    if (type === 'error') notify.error(msg)
+    else notify.success(msg)
   }
 
   async function loadBudgets() {
@@ -704,7 +682,7 @@ export default function Settings() {
         width: 36,
         height: 36,
         border: '3px solid rgba(255,255,255,0.06)',
-        borderTopColor: 'var(--blue)',
+        borderTopColor: 'var(--action)',
         borderRadius: '50%',
         animation: 'spin 0.8s linear infinite',
       }} />
@@ -751,8 +729,8 @@ export default function Settings() {
               cursor: 'pointer',
               fontSize: 14,
               fontWeight: 500,
-              background: active === n.id ? 'rgba(53,99,233,0.15)' : 'transparent',
-              color: n.danger ? 'var(--red)' : active === n.id ? 'var(--white)' : 'var(--muted)',
+              background: active === n.id ? 'var(--tint)' : 'transparent',
+              color: active === n.id ? 'var(--white)' : 'var(--muted)',
               transition: 'all 0.18s',
               textAlign: 'left',
               whiteSpace: 'nowrap',
@@ -781,7 +759,7 @@ export default function Settings() {
                 width: 64,
                 height: 64,
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, var(--blue), var(--blue-l))',
+                background: 'var(--bg4)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -864,8 +842,8 @@ export default function Settings() {
                       padding: '10px',
                       borderRadius: 10,
                       cursor: 'pointer',
-                      border: `1.5px solid ${data?.perfil === p ? 'var(--blue)' : 'rgba(255,255,255,0.08)'}`,
-                      background: data?.perfil === p ? 'rgba(53,99,233,0.12)' : 'rgba(255,255,255,0.03)',
+                      border: `1.5px solid ${data?.perfil === p ? 'var(--action)' : 'rgba(255,255,255,0.08)'}`,
+                      background: data?.perfil === p ? 'var(--tint)' : 'rgba(255,255,255,0.03)',
                       color: data?.perfil === p ? 'var(--white)' : 'var(--muted)',
                       fontSize: 13,
                       fontWeight: data?.perfil === p ? 600 : 400,
@@ -891,8 +869,8 @@ export default function Settings() {
                 padding: '18px 20px',
                 borderRadius: 14,
                 marginBottom: 24,
-                background: `${curPlan.cor}12`,
-                border: `1.5px solid ${curPlan.cor}44`,
+                background: 'color-mix(in srgb, var(--accent) 7%, transparent)',
+                border: `1.5px solid color-mix(in srgb, var(--accent) 27%, transparent)`,
               }}>
                 <div style={{
                   display: 'flex',
@@ -902,14 +880,14 @@ export default function Settings() {
                   flexDirection: isMobile ? 'column' : 'row',
                 }}>
                   <div>
-                    <div style={{ fontFamily: 'var(--font-title)', fontSize: 18, fontWeight: 800, color: curPlan.cor }}>
+                    <div style={{ fontFamily: 'var(--font-title)', fontSize: 18, fontWeight: 800, color: 'var(--accent)' }}>
                       {curPlan.nome}
                     </div>
                     <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4 }}>{curPlan.descricao}</div>
                   </div>
 
                   <div style={{ textAlign: isMobile ? 'left' : 'right' }}>
-                    <div style={{ fontFamily: 'var(--font-title)', fontSize: 22, fontWeight: 800, color: curPlan.cor }}>{curPlan.preco}</div>
+                    <div style={{ fontFamily: 'var(--font-title)', fontSize: 22, fontWeight: 800, color: 'var(--accent)' }}>{curPlan.preco}</div>
                     <div style={{ fontSize: 11, color: 'var(--muted)' }}>{curPlan.periodo}</div>
                   </div>
                 </div>
@@ -917,8 +895,8 @@ export default function Settings() {
                 {curPlan.features?.length > 0 && (
                   <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 7 }}>
                     {curPlan.features.map((f, i) => (
-                      <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, color: 'rgba(240,246,255,0.7)' }}>
-                        <span style={{ color: curPlan.cor }}><Icon d={icons.check} size={13} /></span> {f}
+                      <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, color: 'var(--muted)' }}>
+                        <span style={{ color: 'var(--accent)' }}><Icon d={icons.check} size={13} /></span> {f}
                       </div>
                     ))}
                   </div>
@@ -946,7 +924,7 @@ export default function Settings() {
                       flexDirection: isMobile ? 'column' : 'row',
                     }}>
                       <div>
-                        <div style={{ fontFamily: 'var(--font-title)', fontSize: 14, fontWeight: 700, color: p.cor }}>{p.nome}</div>
+                        <div style={{ fontFamily: 'var(--font-title)', fontSize: 14, fontWeight: 700, color: 'var(--accent)' }}>{p.nome}</div>
                         <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{p.descricao}</div>
                       </div>
 
@@ -957,15 +935,15 @@ export default function Settings() {
                         width: isMobile ? '100%' : 'auto',
                         flexDirection: isMobile ? 'column' : 'row',
                       }}>
-                        <div style={{ fontFamily: 'var(--font-title)', fontSize: 15, fontWeight: 800, color: p.cor }}>{p.preco}</div>
+                        <div style={{ fontFamily: 'var(--font-title)', fontSize: 15, fontWeight: 800, color: 'var(--accent)' }}>{p.preco}</div>
 
                         <button
                           onClick={() => { set('plano', p.planId); save({ plano: p.planId }) }}
                           disabled={saving}
                           style={{
-                            background: p.cor + '20',
-                            color: p.cor,
-                            border: `1px solid ${p.cor}44`,
+                            background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
+                            color: 'var(--accent)',
+                            border: `1px solid color-mix(in srgb, var(--accent) 27%, transparent)`,
                             borderRadius: 8,
                             padding: '7px 16px',
                             fontSize: 12,
@@ -1067,8 +1045,8 @@ export default function Settings() {
                     onClick={createBudgetItem}
                     disabled={savingBudget}
                     style={{
-                      background: 'var(--blue)',
-                      color: '#fff',
+                      background: 'var(--action)',
+                      color: 'var(--on-action)',
                       border: 'none',
                       borderRadius: 10,
                       padding: '11px 18px',
@@ -1160,8 +1138,8 @@ export default function Settings() {
                             width: isMobile ? '100%' : 36,
                             height: 36,
                             borderRadius: 9,
-                            background: 'rgba(244,124,124,0.08)',
-                            border: '1px solid rgba(244,124,124,0.2)',
+                            background: 'color-mix(in srgb, var(--red) 8%, transparent)',
+                            border: '1px solid color-mix(in srgb, var(--red) 20%, transparent)',
                             color: 'var(--red)',
                             cursor: 'pointer',
                             display: 'flex',
@@ -1196,8 +1174,8 @@ export default function Settings() {
               <div style={{
                 padding: isMobile ? 14 : 16,
                 borderRadius: 12,
-                background: 'rgba(62,207,142,0.05)',
-                border: '1px solid rgba(62,207,142,0.14)',
+                background: 'color-mix(in srgb, var(--accent) 5%, transparent)',
+                border: '1px solid color-mix(in srgb, var(--accent) 14%, transparent)',
                 marginBottom: 20,
               }}>
                 <div style={{
@@ -1333,8 +1311,8 @@ export default function Settings() {
                     onClick={createRecurringIncome}
                     disabled={savingIncome}
                     style={{
-                      background: 'var(--blue)',
-                      color: '#fff',
+                      background: 'var(--action)',
+                      color: 'var(--on-action)',
                       border: 'none',
                       borderRadius: 10,
                       padding: '11px 18px',
@@ -1467,15 +1445,15 @@ export default function Settings() {
                             height: 34,
                             borderRadius: 9,
                             background: income.ativo === false
-                              ? 'rgba(244,124,124,0.08)'
-                              : 'rgba(62,207,142,0.08)',
+                              ? 'var(--tint)'
+                              : 'color-mix(in srgb, var(--accent) 8%, transparent)',
                             border: `1px solid ${
                               income.ativo === false
-                                ? 'rgba(244,124,124,0.2)'
-                                : 'rgba(62,207,142,0.2)'
+                                ? 'var(--border-strong)'
+                                : 'color-mix(in srgb, var(--accent) 20%, transparent)'
                             }`,
                             color: income.ativo === false
-                              ? 'var(--red)'
+                              ? 'var(--muted)'
                               : 'var(--accent)',
                             cursor: 'pointer',
                             fontSize: 11,
@@ -1494,8 +1472,8 @@ export default function Settings() {
                             width: isMobile ? '100%' : 36,
                             height: 36,
                             borderRadius: 9,
-                            background: 'rgba(244,124,124,0.08)',
-                            border: '1px solid rgba(244,124,124,0.2)',
+                            background: 'color-mix(in srgb, var(--red) 8%, transparent)',
+                            border: '1px solid color-mix(in srgb, var(--red) 20%, transparent)',
                             color: 'var(--red)',
                             cursor: 'pointer',
                             display: 'flex',
@@ -1633,8 +1611,8 @@ export default function Settings() {
               justifyContent: 'space-between',
               gap: 12,
               padding: '12px 16px',
-              background: 'rgba(62,207,142,0.06)',
-              border: '1px solid rgba(62,207,142,0.15)',
+              background: 'color-mix(in srgb, var(--accent) 6%, transparent)',
+              border: '1px solid color-mix(in srgb, var(--accent) 15%, transparent)',
               borderRadius: 10,
               flexDirection: isMobile ? 'column' : 'row',
             }}>
@@ -1647,8 +1625,8 @@ export default function Settings() {
                 fontSize: 12,
                 fontWeight: 700,
                 color: 'var(--accent)',
-                background: 'rgba(62,207,142,0.1)',
-                border: '1px solid rgba(62,207,142,0.2)',
+                background: 'color-mix(in srgb, var(--accent) 10%, transparent)',
+                border: '1px solid color-mix(in srgb, var(--accent) 20%, transparent)',
                 padding: '3px 10px',
                 borderRadius: 20,
               }}>
@@ -1660,16 +1638,14 @@ export default function Settings() {
         )}
       </div>
 
-      <Toast msg={toast.msg} type={toast.type} isMobile={isMobile} />
-
       <style>{`
         @keyframes spin { to { transform: rotate(360deg) } }
         @keyframes slideUp { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
         input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none }
-        input::placeholder { color: rgba(122,154,191,0.35) !important }
+        input::placeholder { color: var(--muted) !important }
         input:focus, select:focus {
-            border-color: rgba(53,99,233,0.45) !important;
-            box-shadow: 0 0 0 3px rgba(53,99,233,0.1) !important;
+            border-color: var(--border-strong) !important;
+            box-shadow: 0 0 0 3px var(--tint) !important;
             outline: none !important;
           }
 
@@ -1679,8 +1655,8 @@ export default function Settings() {
           }
 
           select option {
-            background-color: #0f1328 !important;
-            color: #f0f6ff !important;
+            background-color: var(--bg3) !important;
+            color: var(--white) !important;
           }
       `}</style>
     </div>

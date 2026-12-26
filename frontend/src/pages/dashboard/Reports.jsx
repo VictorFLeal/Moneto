@@ -19,8 +19,6 @@ const months = [
   { label: 'Dez', value: 11 },
 ]
 
-const categoryColors = ['#3ecf8e', '#7ea2ff', '#f2b155', '#f06a6a', '#a855f7', '#22c55e']
-
 export default function Reports() {
   const now = useMemo(() => new Date(), [])
 
@@ -94,11 +92,11 @@ export default function Reports() {
       })
 
     return Object.entries(map)
-      .map(([name, val], index) => ({
+      .map(([name, val]) => ({
         name,
         val,
         pct: totalGasto > 0 ? Math.round((val / totalGasto) * 100) : 0,
-        color: categoryColors[index % categoryColors.length],
+        color: 'var(--soft)',
       }))
       .sort((a, b) => b.val - a.val)
   }, [filtered, totalGasto])
@@ -163,8 +161,8 @@ export default function Reports() {
       textAlign: 'center',
     },
     tabActive: {
-      background: 'var(--blue)',
-      color: '#fff',
+      background: 'var(--action)',
+      color: 'var(--on-action)',
       fontWeight: 600,
     },
     g4: {
@@ -300,9 +298,9 @@ export default function Reports() {
       alignItems: 'center',
       gap: 5,
     },
-    legendRed: {
+    legendNeutral: {
       fontSize: 12,
-      color: 'var(--red)',
+      color: 'var(--soft)',
       display: 'flex',
       alignItems: 'center',
       gap: 5,
@@ -337,8 +335,8 @@ export default function Reports() {
       width: isMobile ? '100%' : 'auto',
     },
     btnPrimary: {
-      background: 'var(--blue)',
-      color: '#fff',
+      background: 'var(--action)',
+      color: 'var(--on-action)',
       border: 'none',
       borderRadius: 9,
       padding: '9px 18px',
@@ -378,7 +376,7 @@ export default function Reports() {
             label: 'Total gasto',
             value: money(totalGasto),
             change: previousGasto > 0 ? `${variation >= 0 ? '↑' : '↓'} ${Math.abs(variation)}% vs mês anterior` : 'Sem comparação',
-            up: variation <= 0,
+            up: variation < 0 ? true : null,
           },
           {
             label: 'Total recebido',
@@ -429,7 +427,7 @@ export default function Reports() {
                     <span style={{ color: 'var(--muted)' }}>{row.m}</span>
                     <div style={styles.evolutionValues}>
                       <span style={{ color: 'var(--accent)' }}>+{money(row.income)}</span>
-                      <span style={{ color: 'var(--red)' }}>−{money(row.expense)}</span>
+                      <span style={{ color: 'var(--soft)' }}>−{money(row.expense)}</span>
                     </div>
                   </div>
 
@@ -449,7 +447,7 @@ export default function Reports() {
                       style={{
                         ...styles.progFill,
                         width: `${(row.expense / max) * 100}%`,
-                        background: 'var(--red)',
+                        background: 'var(--soft)',
                         opacity: 0.6,
                       }}
                     />
@@ -462,8 +460,8 @@ export default function Reports() {
               <span style={styles.legendAccent}>
                 <span style={{ ...styles.legendDot, background: 'var(--accent)' }} /> Receitas
               </span>
-              <span style={styles.legendRed}>
-                <span style={{ ...styles.legendDot, background: 'var(--red)' }} /> Despesas
+              <span style={styles.legendNeutral}>
+                <span style={{ ...styles.legendDot, background: 'var(--soft)' }} /> Despesas
               </span>
             </div>
           </div>

@@ -3,7 +3,8 @@ import {
   ArrowLeftRight, Bell, Building2, CalendarDays, ChartColumn, LayoutDashboard, Lock, MessageCircle,
   PiggyBank, Settings, Target, TrendingDown, X,
 } from 'lucide-react'
-import { toast } from './ui/feedback'
+import Logo from './ui/Logo'
+import { toast } from './ui/notify'
 import { getUser } from '../utils/session'
 
 const PRO = ['pro', 'business']
@@ -35,7 +36,7 @@ export default function Sidebar({ open, onClose }) {
   function handleClick(event, item) {
     if (item.plans && !item.plans.includes(plano)) {
       event.preventDefault()
-      toast.info(`${item.label} faz parte do plano ${item.plan}. Troque de plano em Configurações.`)
+      toast.info(`${item.label} faz parte do plano ${item.plan}`, { label: 'Ver planos', to: '/dashboard/settings#plano', onClick: onClose })
       return
     }
     onClose()
@@ -44,7 +45,7 @@ export default function Sidebar({ open, onClose }) {
   return (
     <aside className={`sidebar ${open ? 'open' : ''}`}>
       <div className="sidebar-logo">
-        <span className="logo">Moneto</span>
+        <Logo />
         <button type="button" className="icon-btn only-mobile" onClick={onClose} aria-label="Fechar menu"><X size={18} /></button>
       </div>
 

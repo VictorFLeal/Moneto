@@ -101,6 +101,9 @@ export const deleteReserve = id => api.delete(`/reserves/${id}`)
 export const depositReserve = (id, valor) => api.post(`/reserves/${id}/deposit?valor=${valor}`)
 export const withdrawReserve = (id, valor) => api.post(`/reserves/${id}/withdraw?valor=${valor}`)
 
+// Ganhos fixos
+export const getUpcomingIncomes = () => api.get('/recurring-incomes/upcoming')
+
 // Orçamentos
 export const getBudgets = () => api.get('/budgets')
 export const createBudget = data => api.post('/budgets', data)

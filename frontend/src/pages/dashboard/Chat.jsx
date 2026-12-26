@@ -316,13 +316,13 @@ const styles = {
   },
   botAvatar: {
     width: 44, height: 44, borderRadius: 12,
-    background: 'linear-gradient(135deg, var(--blue), var(--accent))',
+    background: 'var(--bg4)',
     display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
   },
   waBadge: {
     marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 7,
-    background: 'rgba(37,211,102,0.1)', border: '1px solid rgba(37,211,102,0.25)',
-    borderRadius: 20, padding: '6px 14px', fontSize: 12, fontWeight: 600, color: '#25d366',
+    background: 'color-mix(in srgb, var(--accent) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--accent) 25%, transparent)',
+    borderRadius: 20, padding: '6px 14px', fontSize: 12, fontWeight: 600, color: 'var(--accent)',
   },
   sugsWrap: { display: 'flex', flexWrap: 'wrap', gap: 8, paddingBottom: 14 },
   sug: {
@@ -337,13 +337,13 @@ const styles = {
   },
   av: {
     width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
-    background: 'linear-gradient(135deg, var(--blue), var(--blue-l))',
+    background: 'var(--bg4)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     fontSize: 13, fontWeight: 700,
   },
   avUser: {
     width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
-    background: 'rgba(62,207,142,0.15)', color: 'var(--accent)',
+    background: 'color-mix(in srgb, var(--accent) 15%, transparent)', color: 'var(--accent)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     fontSize: 13, fontWeight: 700,
   },
@@ -352,11 +352,11 @@ const styles = {
     fontSize: 14, lineHeight: 1.7, maxWidth: 420,
   },
   bubbleBot: {
-    background: 'rgba(13,32,80,0.7)', border: '1px solid var(--border)',
+    background: 'var(--card)', border: '1px solid var(--border)',
     borderBottomLeftRadius: 4,
   },
   bubbleUser: {
-    background: 'rgba(53,99,233,0.25)', border: '1px solid rgba(53,99,233,0.3)',
+    background: 'var(--bg4)', border: '1px solid var(--border-strong)',
     borderBottomRightRadius: 4, color: 'var(--white)',
   },
   inputWrap: {
@@ -371,8 +371,8 @@ const styles = {
   },
   sendBtn: {
     width: 46, height: 46, borderRadius: 12,
-    background: 'var(--blue)', border: 'none',
+    background: 'var(--action)', border: 'none',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
-    cursor: 'pointer', fontSize: 18, color: '#fff', flexShrink: 0,
+    cursor: 'pointer', fontSize: 18, color: 'var(--on-action)', flexShrink: 0,
   },
 }

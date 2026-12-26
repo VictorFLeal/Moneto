@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowDownLeft, ArrowUpRight, Landmark } from 'lucide-react'
 import useIsMobile from '../../hooks/useIsMobile'
-import { confirmDialog } from '../../components/ui/feedback'
+import { confirmDialog, toast } from '../../components/ui/notify'
 import {
   getBusinessEntries,
   createBusinessEntry,
@@ -9,6 +9,7 @@ import {
   deleteBusinessEntry,
   getBusinessSummary,
 } from '../../services/api'
+import { errorMessage } from '../../utils/format'
 
 const tabs = [
   { id: 'overview', label: 'Visão Geral', desc: 'KPIs principais e receitas vs despesas da empresa' },
@@ -59,8 +60,7 @@ export default function Business() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [showAdd, setShowAdd] = useState(false)
-  const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+  const [loadError, setLoadError] = useState('')
   const isMobile = useIsMobile()
 
   const [form, setForm] = useState({
@@ -84,7 +84,7 @@ export default function Business() {
   async function loadData() {
     try {
       setLoading(true)
-      setError('')
+      setLoadError('')
 
       const [entriesRes, summaryRes] = await Promise.all([
         getBusinessEntries(),
@@ -95,7 +95,7 @@ export default function Business() {
       setSummary(summaryRes.data || {})
     } catch (err) {
       console.error(err)
-      setError('Erro ao carregar dados empresariais.')
+      setLoadError(errorMessage(err, 'Não foi possível carregar os dados da empresa.'))
     } finally {
       setLoading(false)
     }
@@ -105,19 +105,9 @@ export default function Business() {
     loadData()
   }, [])
 
-  function showSuccessMsg(msg) {
-    setSuccess(msg)
-    setTimeout(() => setSuccess(''), 2500)
-  }
-
-  function showErrorMsg(msg) {
-    setError(msg)
-    setTimeout(() => setError(''), 3500)
-  }
-
   async function saveEntry() {
     if (!form.descricao || !form.valor) {
-      showErrorMsg('Preencha descrição e valor.')
+      toast.error('Preencha descrição e valor.')
       return
     }
 
@@ -145,11 +135,11 @@ export default function Business() {
       })
 
       setShowAdd(false)
-      showSuccessMsg('Registro empresarial salvo.')
+      toast.success('Registro empresarial salvo.')
       await loadData()
     } catch (err) {
       console.error(err)
-      showErrorMsg('Erro ao salvar registro.')
+      toast.error(errorMessage(err, 'Erro ao salvar registro.'))
     } finally {
       setSaving(false)
     }
@@ -169,11 +159,11 @@ export default function Business() {
         status: entry.tipo === 'RECEITA' ? 'recebido' : 'pago',
       })
 
-      showSuccessMsg('Status atualizado.')
+      toast.success('Status atualizado.')
       await loadData()
     } catch (err) {
       console.error(err)
-      showErrorMsg('Erro ao atualizar status.')
+      toast.error(errorMessage(err, 'Erro ao atualizar status.'))
     } finally {
       setSaving(false)
     }
@@ -186,11 +176,11 @@ export default function Business() {
     try {
       setSaving(true)
       await deleteBusinessEntry(entry.id)
-      showSuccessMsg('Registro removido.')
+      toast.success('Registro removido.')
       await loadData()
     } catch (err) {
       console.error(err)
-      showErrorMsg('Erro ao excluir registro.')
+      toast.error(errorMessage(err, 'Erro ao excluir registro.'))
     } finally {
       setSaving(false)
     }
@@ -201,23 +191,23 @@ export default function Business() {
       label: 'Receita do mês',
       value: `R$ ${money(summary.receitas)}`,
       color: 'var(--accent)',
-      glow: 'rgba(62,207,142,0.2)',
+      glow: 'color-mix(in srgb, var(--accent) 20%, transparent)',
       change: `${receitas.length} receita(s)`,
       up: true,
     },
     {
       label: 'Despesas totais',
       value: `R$ ${money(summary.despesas)}`,
-      color: 'var(--red)',
-      glow: 'rgba(244,124,124,0.2)',
+      color: 'var(--white)',
+      glow: 'transparent',
       change: `${despesas.length + impostos.length} saída(s)`,
-      up: false,
+      up: null,
     },
     {
       label: 'Lucro líquido',
       value: `R$ ${money(summary.lucro)}`,
       color: Number(summary.lucro || 0) >= 0 ? 'var(--accent)' : 'var(--red)',
-      glow: 'rgba(62,207,142,0.2)',
+      glow: 'color-mix(in srgb, var(--accent) 20%, transparent)',
       change: Number(summary.receitas || 0) > 0
         ? `Margem: ${Math.round((Number(summary.lucro || 0) / Number(summary.receitas || 1)) * 100)}%`
         : 'Sem receita',
@@ -226,7 +216,7 @@ export default function Business() {
     {
       label: 'Caixa atual',
       value: `R$ ${money(summary.caixa)}`,
-      color: 'var(--blue-l)',
+      color: Number(summary.caixa || 0) >= 0 ? 'var(--soft)' : 'var(--red)',
       glow: 'rgba(255,255,255,0.2)',
       change: Number(summary.caixa || 0) >= 0 ? 'Positivo' : 'Negativo',
       up: Number(summary.caixa || 0) >= 0,
@@ -234,10 +224,10 @@ export default function Business() {
   ]
 
   const distribution = [
-    { label: 'Reserva da empresa (20%)', val: Number(summary.lucro || 0) * 0.2, color: 'var(--blue-l)', pct: 20 },
+    { label: 'Reserva da empresa (20%)', val: Number(summary.lucro || 0) * 0.2, color: 'var(--white)', pct: 20 },
     { label: 'Reinvestimento (30%)', val: Number(summary.lucro || 0) * 0.3, color: 'var(--accent)', pct: 30 },
-    { label: 'Pró-labore (25%)', val: Number(summary.lucro || 0) * 0.25, color: 'var(--accent2)', pct: 25 },
-    { label: 'Fundo de emergência (15%)', val: Number(summary.lucro || 0) * 0.15, color: 'var(--blue-xl)', pct: 15 },
+    { label: 'Pró-labore (25%)', val: Number(summary.lucro || 0) * 0.25, color: 'var(--soft)', pct: 25 },
+    { label: 'Fundo de emergência (15%)', val: Number(summary.lucro || 0) * 0.15, color: 'var(--muted)', pct: 15 },
     { label: 'Disponível (10%)', val: Number(summary.lucro || 0) * 0.1, color: 'var(--muted)', pct: 10 },
   ]
 
@@ -259,21 +249,9 @@ export default function Business() {
       width: 34,
       height: 34,
       border: '3px solid rgba(255,255,255,0.08)',
-      borderTopColor: 'var(--blue)',
+      borderTopColor: 'var(--action)',
       borderRadius: '50%',
       animation: 'spin 0.8s linear infinite',
-    },
-    toast: {
-      position: 'fixed',
-      right: isMobile ? 12 : 24,
-      bottom: isMobile ? 12 : 24,
-      left: isMobile ? 12 : 'auto',
-      zIndex: 999,
-      padding: '12px 18px',
-      borderRadius: 12,
-      fontSize: 13,
-      fontWeight: 700,
-      backdropFilter: 'blur(10px)',
     },
     topHeader: {
       display: 'flex',
@@ -285,8 +263,8 @@ export default function Business() {
       flexDirection: isMobile ? 'column' : 'row',
     },
     businessBadge: {
-      background: 'rgba(242,177,85,0.15)',
-      border: '1px solid rgba(242,177,85,0.3)',
+      background: 'color-mix(in srgb, var(--accent2) 15%, transparent)',
+      border: '1px solid color-mix(in srgb, var(--accent2) 30%, transparent)',
       borderRadius: 10,
       padding: '6px 14px',
       fontSize: 12,
@@ -295,8 +273,8 @@ export default function Business() {
       width: 'fit-content',
     },
     addButton: {
-      background: 'var(--blue)',
-      color: '#fff',
+      background: 'var(--action)',
+      color: 'var(--on-action)',
       border: 'none',
       borderRadius: 9,
       padding: '9px 18px',
@@ -367,8 +345,8 @@ export default function Business() {
     },
     primaryBtn: {
       flex: 1,
-      background: 'var(--blue)',
-      color: '#fff',
+      background: 'var(--action)',
+      color: 'var(--on-action)',
       border: 'none',
       borderRadius: 9,
       padding: 10,
@@ -536,7 +514,7 @@ export default function Business() {
     miniBtn: {
       background: 'rgba(255,255,255,0.12)',
       border: '1px solid rgba(255,255,255,0.25)',
-      color: 'var(--blue-l)',
+      color: 'var(--soft)',
       borderRadius: 8,
       padding: '6px 10px',
       fontSize: 11,
@@ -544,8 +522,8 @@ export default function Business() {
       cursor: 'pointer',
     },
     dangerMiniBtn: {
-      background: 'rgba(244,124,124,0.10)',
-      border: '1px solid rgba(244,124,124,0.25)',
+      background: 'color-mix(in srgb, var(--red) 10%, transparent)',
+      border: '1px solid color-mix(in srgb, var(--red) 25%, transparent)',
       color: 'var(--red)',
       borderRadius: 8,
       padding: '6px 10px',
@@ -570,8 +548,8 @@ export default function Business() {
       flexDirection: isMobile ? 'column' : 'row',
     },
     aiHeader: {
-      background: 'linear-gradient(135deg, rgba(53,99,233,0.1), rgba(62,207,142,0.05))',
-      border: '1px solid rgba(53,99,233,0.2)',
+      background: 'var(--card)',
+      border: '1px solid var(--border-strong)',
       borderRadius: 16,
       padding: isMobile ? 16 : 22,
       marginBottom: 16,
@@ -580,8 +558,8 @@ export default function Business() {
       display: 'flex',
       gap: 14,
       padding: isMobile ? 16 : 18,
-      background: 'rgba(53,99,233,0.1)',
-      border: '1px solid rgba(53,99,233,0.2)',
+      background: 'var(--tint)',
+      border: '1px solid var(--border-strong)',
       borderRadius: 14,
     },
   }
@@ -596,19 +574,17 @@ export default function Business() {
     )
   }
 
+  if (loadError) {
+    return (
+      <div className="empty">
+        <strong>{loadError}</strong>
+        <button type="button" className="btn btn-primary" onClick={loadData}>Tentar de novo</button>
+      </div>
+    )
+  }
+
   return (
     <div style={styles.page}>
-      {(error || success) && (
-        <div style={{
-          ...styles.toast,
-          background: success ? 'rgba(62,207,142,0.10)' : 'rgba(244,124,124,0.10)',
-          border: success ? '1px solid rgba(62,207,142,0.25)' : '1px solid rgba(244,124,124,0.25)',
-          color: success ? 'var(--accent)' : 'var(--red)',
-        }}>
-          {success || error}
-        </div>
-      )}
-
       <div style={styles.topHeader}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
@@ -628,8 +604,8 @@ export default function Business() {
             key={t.id}
             style={{
               ...styles.tab,
-              color: activeTab === t.id ? '#fff' : 'var(--muted)',
-              background: activeTab === t.id ? 'var(--blue)' : 'transparent',
+              color: activeTab === t.id ? 'var(--on-action)' : 'var(--muted)',
+              background: activeTab === t.id ? 'var(--action)' : 'transparent',
               fontWeight: activeTab === t.id ? 600 : 400,
             }}
             onClick={() => setActiveTab(t.id)}
@@ -685,7 +661,7 @@ export default function Business() {
               <div key={k.label} style={styles.kpiCard}>
                 <div style={styles.kpiLabel}>{k.label}</div>
                 <div style={{ ...styles.kpiValue, color: k.color }}>{k.value}</div>
-                <div style={{ fontSize: 12, marginTop: 8, color: k.up ? 'var(--accent)' : 'var(--red)' }}>{k.change}</div>
+                <div style={{ fontSize: 12, marginTop: 8, color: k.up === null ? 'var(--muted)' : k.up ? 'var(--accent)' : 'var(--red)' }}>{k.change}</div>
               </div>
             ))}
           </div>
@@ -696,11 +672,11 @@ export default function Business() {
               {entries.map(e => {
                 const max = Math.max(...entries.map(x => x.valor), 1)
                 const isIn = e.tipo === 'RECEITA'
-                const color = isIn ? 'var(--accent)' : e.tipo === 'IMPOSTO' ? 'var(--accent2)' : 'var(--red)'
+                const color = isIn ? 'var(--accent)' : e.tipo === 'IMPOSTO' ? 'var(--accent2)' : 'var(--soft)'
 
                 return (
                   <div key={e.id} style={styles.chartRow}>
-                    <div style={{ ...styles.chartIcon, background: color + '22' }}>
+                    <div style={{ ...styles.chartIcon, background: `color-mix(in srgb, ${color} 13%, transparent)` }}>
                       {isIn ? <ArrowDownLeft size={17} /> : e.tipo === 'IMPOSTO' ? <Landmark size={17} /> : <ArrowUpRight size={17} />}
                     </div>
                     <div style={styles.chartName}>{e.categoria}</div>
@@ -743,7 +719,7 @@ export default function Business() {
           <DreLine label="Receita Bruta" value={summary.receitas} type="in" bold styles={styles} />
           <DreLine label="Despesas" value={-Math.max(Number(summary.despesas || 0) - Number(summary.impostos || 0), 0)} type="out" styles={styles} />
           <DreLine label="Impostos" value={-Number(summary.impostos || 0)} type="out" styles={styles} />
-          <DreLine label="Lucro líquido" value={summary.lucro} type={Number(summary.lucro || 0) >= 0 ? 'in' : 'out'} bold separator styles={styles} />
+          <DreLine label="Lucro líquido" value={summary.lucro} type={Number(summary.lucro || 0) >= 0 ? 'in' : 'negative'} bold separator styles={styles} />
         </div>
       )}
 
@@ -808,11 +784,11 @@ export default function Business() {
 
 function EntryRow({ entry, markDone, removeEntry, saving, styles }) {
   const isIn = entry.tipo === 'RECEITA'
-  const color = isIn ? 'var(--accent)' : entry.tipo === 'IMPOSTO' ? 'var(--accent2)' : 'var(--red)'
+  const color = isIn ? 'var(--accent)' : entry.tipo === 'IMPOSTO' ? 'var(--accent2)' : 'var(--soft)'
 
   return (
     <div style={styles.entryRow}>
-      <div style={{ ...styles.entryIcon, background: color + '22' }}>
+      <div style={{ ...styles.entryIcon, background: `color-mix(in srgb, ${color} 13%, transparent)` }}>
         {isIn ? <ArrowDownLeft size={17} color={color} /> : entry.tipo === 'IMPOSTO' ? <Landmark size={17} color={color} /> : <ArrowUpRight size={17} color={color} />}
       </div>
 
@@ -854,6 +830,9 @@ function ListCard({ title, items, markDone, removeEntry, saving, styles }) {
   )
 }
 
+// Saída comum é neutra. Vermelho só quando o resultado fica negativo.
+const dreColors = { in: 'var(--accent)', out: 'var(--white)', negative: 'var(--red)' }
+
 function DreLine({ label, value, type, bold, separator, styles }) {
   return (
     <div style={{
@@ -862,7 +841,7 @@ function DreLine({ label, value, type, bold, separator, styles }) {
       borderTop: separator ? '1px solid var(--border)' : 'none',
     }}>
       <span style={{ fontSize: bold ? 14 : 13, fontWeight: bold ? 700 : 400 }}>{label}</span>
-      <span style={{ fontFamily: 'var(--font-title)', fontSize: bold ? 16 : 14, fontWeight: bold ? 800 : 600, color: type === 'in' ? 'var(--accent)' : 'var(--red)', whiteSpace: 'nowrap' }}>
+      <span style={{ fontFamily: 'var(--font-title)', fontSize: bold ? 16 : 14, fontWeight: bold ? 800 : 600, color: dreColors[type], whiteSpace: 'nowrap' }}>
         {Number(value || 0) >= 0 ? '+' : ''}R$ {money(value)}
       </span>
     </div>
