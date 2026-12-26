@@ -1,0 +1,113 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@700;800&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #03070f;
+  --bg2:       #060d1f;
+  --bg3:       #0a1530;
+  --bg4:       #0d2050;
+  --blue:      #2e63e8;
+  --blue-l:    #5b8bf5;
+  --blue-xl:   #93b4fa;
+  --accent:    #4af0c4;
+  --accent2:   #f0a84a;
+  --red:       #f06a6a;
+  --white:     #f0f6ff;
+  --muted:     #7a9abf;
+  --border:    rgba(91,139,245,0.13);
+  --card:      rgba(10,21,48,0.8);
+  --sidebar-w: 240px;
+  --header-h:  64px;
+}
+
+html, body, #root { height: 100%; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--white); }
+body { overflow-x: hidden; }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 4px; }
+a { text-decoration: none; color: inherit; }
+button { font-family: 'DM Sans', sans-serif; }
+input, select, textarea { font-family: 'DM Sans', sans-serif; }
+
+@media (max-width: 768px) {
+  :root { --header-h: 56px; }
+  .hide-mobile { display: none !important; }
+}
+
+/* ========================= */
+/* RESPONSIVIDADE MONETO */
+/* ========================= */
+
+html,
+body {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  main,
+  .main,
+  .content,
+  .dashboard,
+  .dashboard-container,
+  .dashboard-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    overflow-x: hidden !important;
+  }
+
+  .stats-grid,
+  .cards-grid,
+  .dashboard-cards,
+  .summary-cards,
+  .overview-cards {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  .dashboard-grid,
+  .content-grid,
+  .sections-grid,
+  .analytics-grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  .card,
+  .stat-card,
+  .summary-card,
+  .dashboard-card,
+  .transaction-card,
+  .insight-card {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .sidebar {
+    display: none !important;
+  }
+
+  h1 {
+    font-size: 26px !important;
+  }
+
+  h2 {
+    font-size: 20px !important;
+  }
+
+  p,
+  span,
+  button,
+  input {
+    max-width: 100%;
+  }
+}
