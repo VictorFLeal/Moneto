@@ -1,27 +1,41 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import ErrorBoundary from './components/ErrorBoundary'
+import Feedback from './components/ui/Feedback'
+import { getToken } from './utils/session'
 import Login from './pages/Login'
-import Register from './pages/Register'
-import VerifyPhone from './pages/VerifyPhone'
-import DashboardLayout from './components/DashboardLayout'
-import ForgotPassword from './pages/ForgotPassword'
-import Privacy from './pages/Privacy'
-import Terms from './pages/Terms'
 
-function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Navigate to="/login" />} />
-        <Route path="/privacy" element={<Privacy />} />
-        <Route path="/terms" element={<Terms />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/verify-phone" element={<VerifyPhone />} />
-        <Route path="/dashboard/*" element={<DashboardLayout />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-      </Routes>
-    </BrowserRouter>
-  )
+// lazy: o navegador só baixa cada tela quando ela é aberta.
+const Register = lazy(() => import('./pages/Register'))
+const VerifyPhone = lazy(() => import('./pages/VerifyPhone'))
+const Privacy = lazy(() => import('./pages/Privacy'))
+const Terms = lazy(() => import('./pages/Terms'))
+const DashboardLayout = lazy(() => import('./components/DashboardLayout'))
+
+// Isto só melhora a navegação. Quem protege os dados de verdade é a API.
+function PrivateRoute() {
+  return getToken() ? <Outlet /> : <Navigate to="/login" replace />
 }
 
-export default App
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <BrowserRouter>
+        <Suspense fallback={<div className="loading">Carregando...</div>}>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/verify-phone" element={<VerifyPhone />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route element={<PrivateRoute />}>
+              <Route path="/dashboard/*" element={<DashboardLayout />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+      <Feedback />
+    </ErrorBoundary>
+  )
+}

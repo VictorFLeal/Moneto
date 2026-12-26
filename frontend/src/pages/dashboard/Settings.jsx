@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import api from '../../services/api'
+import useIsMobile from '../../hooks/useIsMobile'
+import { confirmDialog, toast as notify } from '../../components/ui/feedback'
+import { Trash2 } from 'lucide-react'
+import { clearSession, updateUser } from '../../utils/session'
 
 const Icon = ({ d, size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
@@ -89,9 +93,9 @@ function Toast({ msg, type, isMobile }) {
       right: isMobile ? 12 : 28,
       left: isMobile ? 12 : 'auto',
       zIndex: 999,
-      background: type === 'success' ? 'rgba(74,240,196,0.12)' : 'rgba(240,106,106,0.12)',
-      border: `1px solid ${type === 'success' ? 'rgba(74,240,196,0.35)' : 'rgba(240,106,106,0.35)'}`,
-      color: type === 'success' ? '#4af0c4' : '#f06a6a',
+      background: type === 'success' ? 'rgba(62,207,142,0.12)' : 'rgba(244,124,124,0.12)',
+      border: `1px solid ${type === 'success' ? 'rgba(62,207,142,0.35)' : 'rgba(244,124,124,0.35)'}`,
+      color: type === 'success' ? '#3ecf8e' : '#f06a6a',
       borderRadius: 12,
       padding: '12px 20px',
       fontSize: 13,
@@ -130,8 +134,8 @@ function SectionTitle({ icon, label }) {
         width: 34,
         height: 34,
         borderRadius: 10,
-        background: 'rgba(46,99,232,0.12)',
-        border: '1px solid rgba(46,99,232,0.2)',
+        background: 'rgba(53,99,233,0.12)',
+        border: '1px solid rgba(53,99,233,0.2)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -140,7 +144,7 @@ function SectionTitle({ icon, label }) {
       }}>
         <Icon d={icon} size={15} />
       </div>
-      <span style={{ fontFamily: 'Syne, sans-serif', fontSize: 16, fontWeight: 700 }}>{label}</span>
+      <span style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 700 }}>{label}</span>
     </div>
   )
 }
@@ -174,7 +178,7 @@ function Input({ value, onChange, type = 'text', placeholder, disabled, right })
           width: '100%',
           boxSizing: 'border-box',
           background: disabled ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.04)',
-          border: '1px solid rgba(91,139,245,0.14)',
+          border: '1px solid rgba(255,255,255,0.14)',
           borderRadius: 10,
           padding: right ? '11px 44px 11px 14px' : '11px 14px',
           color: disabled ? 'var(--muted)' : 'var(--white)',
@@ -220,7 +224,7 @@ function SaveButton({ onClick, loading, label = 'Salvar alterações', isMobile 
         justifyContent: 'center',
         gap: 8,
         transition: 'all 0.18s',
-        boxShadow: '0 0 20px rgba(46,99,232,0.25)',
+        boxShadow: 'none',
         width: isMobile ? '100%' : 'fit-content',
       }}
     >
@@ -243,7 +247,7 @@ function SaveButton({ onClick, loading, label = 'Salvar alterações', isMobile 
 }
 
 function Divider() {
-  return <div style={{ height: 1, background: 'rgba(91,139,245,0.08)', margin: '14px 0' }} />
+  return <div style={{ height: 1, background: 'rgba(255,255,255,0.08)', margin: '14px 0' }} />
 }
 
 export default function Settings() {
@@ -270,7 +274,7 @@ export default function Settings() {
   const [savingBudget, setSavingBudget] = useState(false)
   const [savingIncome, setSavingIncome] = useState(false)
   const [toast, setToast] = useState({ msg: '', type: 'success' })
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768)
+  const isMobile = useIsMobile()
 
   const [senhaAtual, setSenhaAtual] = useState('')
   const [novaSenha, setNovaSenha] = useState('')
@@ -278,15 +282,6 @@ export default function Settings() {
   const [showSA, setShowSA] = useState(false)
   const [showSN, setShowSN] = useState(false)
   const [showSC, setShowSC] = useState(false)
-
-  useEffect(() => {
-    function handleResize() {
-      setIsMobile(window.innerWidth <= 768)
-    }
-
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
 
   function showToast(msg, type = 'success') {
     setToast({ msg, type })
@@ -340,7 +335,7 @@ export default function Settings() {
         setCategories(categoriesRes.data || [])
         setRecurringIncomes(recurringRes.data || [])
       } catch (err) {
-        if (err.response?.status === 401 || err.response?.status === 403) {
+        if (err.response?.status === 401) {
           navigate('/login')
         } else {
           showToast('Erro ao carregar configurações.', 'error')
@@ -362,20 +357,19 @@ export default function Settings() {
 
       setData(res.data)
 
-      const user = JSON.parse(localStorage.getItem('moneto_user') || '{}')
-
-      localStorage.setItem('moneto_user', JSON.stringify({
-        ...user,
+      updateUser({
         nome: res.data.nome,
         email: res.data.email,
         perfil: res.data.perfil,
         plano: res.data.plano,
-      }))
+      })
 
       showToast('Alterações salvas com sucesso!')
+      return true
     } catch (err) {
       if (err.response?.status === 401) navigate('/login')
       else showToast(err.response?.data?.error || 'Erro ao salvar.', 'error')
+      return false
     } finally {
       setSaving(false)
     }
@@ -383,7 +377,7 @@ export default function Settings() {
 
   async function savePassword() {
     if (!senhaAtual || !novaSenha || !confirmaSenha) {
-      showToast('Preenche todos os campos de senha.', 'error')
+      showToast('Preencha todos os campos de senha.', 'error')
       return
     }
 
@@ -397,17 +391,16 @@ export default function Settings() {
       return
     }
 
-    await save({ senhaAtual, novaSenha })
+    if (!(await save({ senhaAtual, novaSenha }))) return
 
-    setSenhaAtual('')
-    setNovaSenha('')
-    setConfirmaSenha('')
+    // Trocar a senha derruba todas as sessões, inclusive esta.
+    clearSession()
+    notify.success('Senha alterada. Entre de novo com a senha nova.')
+    navigate('/login')
   }
 
   function doLogout() {
-    localStorage.removeItem('moneto_token')
-    localStorage.removeItem('moneto_user')
-    localStorage.removeItem('moneto_refresh')
+    clearSession()
     navigate('/login')
   }
 
@@ -550,7 +543,7 @@ export default function Settings() {
   async function deleteBudgetItem(id) {
     const budget = budgetItems.find(item => item.id === id)
 
-    if (!window.confirm(isDefaultBudget(budget?.categoria) ? 'Esta é uma categoria padrão. O limite será zerado. Deseja continuar?' : 'Deseja excluir este orçamento?')) return
+    if (!await confirmDialog(isDefaultBudget(budget?.categoria) ? 'Esta é uma categoria padrão. O limite será zerado. Deseja continuar?' : 'Deseja excluir este orçamento?')) return
 
     try {
       await api.delete(`/budgets/${id}`)
@@ -686,7 +679,7 @@ export default function Settings() {
   }
 
   async function deleteRecurringIncome(id) {
-    if (!window.confirm('Deseja excluir este ganho mensal fixo?')) return
+    if (!await confirmDialog('Deseja excluir este ganho mensal fixo?')) return
 
     try {
       await api.delete(`/recurring-incomes/${id}`)
@@ -758,7 +751,7 @@ export default function Settings() {
               cursor: 'pointer',
               fontSize: 14,
               fontWeight: 500,
-              background: active === n.id ? 'rgba(46,99,232,0.15)' : 'transparent',
+              background: active === n.id ? 'rgba(53,99,233,0.15)' : 'transparent',
               color: n.danger ? 'var(--red)' : active === n.id ? 'var(--white)' : 'var(--muted)',
               transition: 'all 0.18s',
               textAlign: 'left',
@@ -792,7 +785,7 @@ export default function Settings() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontFamily: 'Syne, sans-serif',
+                fontFamily: 'var(--font-title)',
                 fontSize: 22,
                 fontWeight: 800,
                 flexShrink: 0,
@@ -802,7 +795,7 @@ export default function Settings() {
 
               <div style={{ minWidth: 0 }}>
                 <div style={{
-                  fontFamily: 'Syne, sans-serif',
+                  fontFamily: 'var(--font-title)',
                   fontSize: 16,
                   fontWeight: 700,
                   wordBreak: 'break-word',
@@ -848,6 +841,13 @@ export default function Settings() {
               <Input value={data?.telefone} onChange={v => set('telefone', v)} placeholder="+55 (11) 99999-9999" />
             </div>
 
+            {data && !data.telefoneVerificado && (
+              <p className="text-muted">
+                Número ainda não verificado.{' '}
+                <Link className="link" to="/verify-phone" state={{ telefone: data.telefone }}>Verificar agora</Link>
+              </p>
+            )}
+
             <div style={{ marginBottom: 22 }}>
               <FieldLabel>Perfil</FieldLabel>
               <div style={{
@@ -865,14 +865,14 @@ export default function Settings() {
                       borderRadius: 10,
                       cursor: 'pointer',
                       border: `1.5px solid ${data?.perfil === p ? 'var(--blue)' : 'rgba(255,255,255,0.08)'}`,
-                      background: data?.perfil === p ? 'rgba(46,99,232,0.12)' : 'rgba(255,255,255,0.03)',
+                      background: data?.perfil === p ? 'rgba(53,99,233,0.12)' : 'rgba(255,255,255,0.03)',
                       color: data?.perfil === p ? 'var(--white)' : 'var(--muted)',
                       fontSize: 13,
                       fontWeight: data?.perfil === p ? 600 : 400,
                       transition: 'all 0.18s',
                     }}
                   >
-                    {p === 'individual' ? '👤 Pessoa física' : '🏢 Empresa'}
+                    {p === 'individual' ? 'Pessoa física' : 'Empresa'}
                   </button>
                 ))}
               </div>
@@ -902,14 +902,14 @@ export default function Settings() {
                   flexDirection: isMobile ? 'column' : 'row',
                 }}>
                   <div>
-                    <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 18, fontWeight: 800, color: curPlan.cor }}>
+                    <div style={{ fontFamily: 'var(--font-title)', fontSize: 18, fontWeight: 800, color: curPlan.cor }}>
                       {curPlan.nome}
                     </div>
                     <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4 }}>{curPlan.descricao}</div>
                   </div>
 
                   <div style={{ textAlign: isMobile ? 'left' : 'right' }}>
-                    <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 22, fontWeight: 800, color: curPlan.cor }}>{curPlan.preco}</div>
+                    <div style={{ fontFamily: 'var(--font-title)', fontSize: 22, fontWeight: 800, color: curPlan.cor }}>{curPlan.preco}</div>
                     <div style={{ fontSize: 11, color: 'var(--muted)' }}>{curPlan.periodo}</div>
                   </div>
                 </div>
@@ -928,7 +928,7 @@ export default function Settings() {
 
             {plans.length > 0 && (
               <>
-                <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 14, fontWeight: 700, marginBottom: 14, color: 'var(--muted)' }}>
+                <div style={{ fontFamily: 'var(--font-title)', fontSize: 14, fontWeight: 700, marginBottom: 14, color: 'var(--muted)' }}>
                   Fazer upgrade
                 </div>
 
@@ -946,7 +946,7 @@ export default function Settings() {
                       flexDirection: isMobile ? 'column' : 'row',
                     }}>
                       <div>
-                        <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 14, fontWeight: 700, color: p.cor }}>{p.nome}</div>
+                        <div style={{ fontFamily: 'var(--font-title)', fontSize: 14, fontWeight: 700, color: p.cor }}>{p.nome}</div>
                         <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{p.descricao}</div>
                       </div>
 
@@ -957,7 +957,7 @@ export default function Settings() {
                         width: isMobile ? '100%' : 'auto',
                         flexDirection: isMobile ? 'column' : 'row',
                       }}>
-                        <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 15, fontWeight: 800, color: p.cor }}>{p.preco}</div>
+                        <div style={{ fontFamily: 'var(--font-title)', fontSize: 15, fontWeight: 800, color: p.cor }}>{p.preco}</div>
 
                         <button
                           onClick={() => { set('plano', p.planId); save({ plano: p.planId }) }}
@@ -997,14 +997,14 @@ export default function Settings() {
               <SectionTitle icon={icons.budget} label="Orçamentos mensais" />
 
               <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 22, lineHeight: 1.6 }}>
-                Define o limite de gastos por categoria. Receberás alertas quando atingires 90% do limite.
+                Defina o limite de gastos por categoria. Receberás alertas quando atingires 90% do limite.
               </div>
 
               <div style={{
                 padding: isMobile ? 14 : 16,
                 borderRadius: 12,
                 background: 'rgba(255,255,255,0.03)',
-                border: '1px solid rgba(91,139,245,0.12)',
+                border: '1px solid rgba(255,255,255,0.12)',
                 marginBottom: 20,
               }}>
                 <div style={{
@@ -1024,7 +1024,7 @@ export default function Settings() {
                         width: '100%',
                         boxSizing: 'border-box',
                         background: 'rgba(255,255,255,0.04)',
-                        border: '1px solid rgba(91,139,245,0.14)',
+                        border: '1px solid rgba(255,255,255,0.14)',
                         borderRadius: 10,
                         padding: '11px 14px',
                         color: 'var(--white)',
@@ -1051,7 +1051,7 @@ export default function Settings() {
                           width: '100%',
                           boxSizing: 'border-box',
                           background: 'rgba(255,255,255,0.04)',
-                          border: '1px solid rgba(91,139,245,0.14)',
+                          border: '1px solid rgba(255,255,255,0.14)',
                           borderRadius: 10,
                           padding: '11px 14px',
                           color: 'var(--white)',
@@ -1076,7 +1076,7 @@ export default function Settings() {
                       fontWeight: 600,
                       cursor: savingBudget ? 'not-allowed' : 'pointer',
                       opacity: savingBudget ? 0.7 : 1,
-                      boxShadow: '0 0 20px rgba(46,99,232,0.25)',
+                      boxShadow: 'none',
                       width: isMobile ? '100%' : 'fit-content',
                     }}
                   >
@@ -1099,7 +1099,7 @@ export default function Settings() {
                     color: 'var(--muted)',
                     fontSize: 13,
                     background: 'rgba(255,255,255,0.02)',
-                    border: '1px solid rgba(91,139,245,0.08)',
+                    border: '1px solid rgba(255,255,255,0.08)',
                     borderRadius: 12,
                   }}>
                     Nenhum orçamento cadastrado ainda. Crie sua primeira categoria acima.
@@ -1142,7 +1142,7 @@ export default function Settings() {
                             style={{
                               width: '100%',
                               background: 'rgba(255,255,255,0.04)',
-                              border: '1px solid rgba(91,139,245,0.14)',
+                              border: '1px solid rgba(255,255,255,0.14)',
                               borderRadius: 8,
                               padding: '8px 12px',
                               color: 'var(--white)',
@@ -1160,8 +1160,8 @@ export default function Settings() {
                             width: isMobile ? '100%' : 36,
                             height: 36,
                             borderRadius: 9,
-                            background: 'rgba(240,106,106,0.08)',
-                            border: '1px solid rgba(240,106,106,0.2)',
+                            background: 'rgba(244,124,124,0.08)',
+                            border: '1px solid rgba(244,124,124,0.2)',
                             color: 'var(--red)',
                             cursor: 'pointer',
                             display: 'flex',
@@ -1171,7 +1171,7 @@ export default function Settings() {
                           }}
                           title="Excluir orçamento"
                         >
-                          🗑️
+                          <Trash2 size={16} />
                         </button>
                       </div>
 
@@ -1196,8 +1196,8 @@ export default function Settings() {
               <div style={{
                 padding: isMobile ? 14 : 16,
                 borderRadius: 12,
-                background: 'rgba(74,240,196,0.05)',
-                border: '1px solid rgba(74,240,196,0.14)',
+                background: 'rgba(62,207,142,0.05)',
+                border: '1px solid rgba(62,207,142,0.14)',
                 marginBottom: 20,
               }}>
                 <div style={{
@@ -1217,7 +1217,7 @@ export default function Settings() {
                         width: '100%',
                         boxSizing: 'border-box',
                         background: 'rgba(255,255,255,0.04)',
-                        border: '1px solid rgba(91,139,245,0.14)',
+                        border: '1px solid rgba(255,255,255,0.14)',
                         borderRadius: 10,
                         padding: '11px 14px',
                         color: 'var(--white)',
@@ -1240,7 +1240,7 @@ export default function Settings() {
                           width: '100%',
                           boxSizing: 'border-box',
                           background: 'rgba(255,255,255,0.04)',
-                          border: '1px solid rgba(91,139,245,0.14)',
+                          border: '1px solid rgba(255,255,255,0.14)',
                           borderRadius: 10,
                           padding: '11px 14px',
                           color: 'var(--white)',
@@ -1263,7 +1263,7 @@ export default function Settings() {
                         width: '100%',
                         boxSizing: 'border-box',
                         background: 'rgba(255,255,255,0.04)',
-                        border: '1px solid rgba(91,139,245,0.14)',
+                        border: '1px solid rgba(255,255,255,0.14)',
                         borderRadius: 10,
                         padding: '11px 14px',
                         color: 'var(--white)',
@@ -1292,7 +1292,7 @@ export default function Settings() {
                         width: '100%',
                         boxSizing: 'border-box',
                         background: 'rgba(255,255,255,0.04)',
-                        border: '1px solid rgba(91,139,245,0.14)',
+                        border: '1px solid rgba(255,255,255,0.14)',
                         borderRadius: 10,
                         padding: '11px 14px',
                         color: 'var(--white)',
@@ -1318,7 +1318,7 @@ export default function Settings() {
                         width: '100%',
                         boxSizing: 'border-box',
                         background: newIncomeRegra !== 'DIA_FIXO' ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.04)',
-                        border: '1px solid rgba(91,139,245,0.14)',
+                        border: '1px solid rgba(255,255,255,0.14)',
                         borderRadius: 10,
                         padding: '11px 14px',
                         color: newIncomeRegra !== 'DIA_FIXO' ? 'var(--muted)' : 'var(--white)',
@@ -1342,7 +1342,7 @@ export default function Settings() {
                       fontWeight: 600,
                       cursor: savingIncome ? 'not-allowed' : 'pointer',
                       opacity: savingIncome ? 0.7 : 1,
-                      boxShadow: '0 0 20px rgba(46,99,232,0.25)',
+                      boxShadow: 'none',
                       width: '100%',
                       gridColumn: '1 / -1',
                     }}
@@ -1360,7 +1360,7 @@ export default function Settings() {
                     color: 'var(--muted)',
                     fontSize: 13,
                     background: 'rgba(255,255,255,0.02)',
-                    border: '1px solid rgba(91,139,245,0.08)',
+                    border: '1px solid rgba(255,255,255,0.08)',
                     borderRadius: 12,
                   }}>
                     Nenhum ganho fixo cadastrado ainda. Cadastre seu salário para o MONETO lançar automaticamente.
@@ -1403,7 +1403,7 @@ export default function Settings() {
                             style={{
                               width: '100%',
                               background: 'rgba(255,255,255,0.04)',
-                              border: '1px solid rgba(91,139,245,0.14)',
+                              border: '1px solid rgba(255,255,255,0.14)',
                               borderRadius: 8,
                               padding: '8px 12px',
                               color: 'var(--white)',
@@ -1423,7 +1423,7 @@ export default function Settings() {
                             width: '100%',
                             boxSizing: 'border-box',
                             background: 'rgba(255,255,255,0.04)',
-                            border: '1px solid rgba(91,139,245,0.14)',
+                            border: '1px solid rgba(255,255,255,0.14)',
                             borderRadius: 8,
                             padding: '8px 12px',
                             color: 'var(--white)',
@@ -1449,7 +1449,7 @@ export default function Settings() {
                             width: '100%',
                             boxSizing: 'border-box',
                             background: 'rgba(255,255,255,0.04)',
-                            border: '1px solid rgba(91,139,245,0.14)',
+                            border: '1px solid rgba(255,255,255,0.14)',
                             borderRadius: 8,
                             padding: '8px 10px',
                             color: 'var(--white)',
@@ -1467,12 +1467,12 @@ export default function Settings() {
                             height: 34,
                             borderRadius: 9,
                             background: income.ativo === false
-                              ? 'rgba(240,106,106,0.08)'
-                              : 'rgba(74,240,196,0.08)',
+                              ? 'rgba(244,124,124,0.08)'
+                              : 'rgba(62,207,142,0.08)',
                             border: `1px solid ${
                               income.ativo === false
-                                ? 'rgba(240,106,106,0.2)'
-                                : 'rgba(74,240,196,0.2)'
+                                ? 'rgba(244,124,124,0.2)'
+                                : 'rgba(62,207,142,0.2)'
                             }`,
                             color: income.ativo === false
                               ? 'var(--red)'
@@ -1494,8 +1494,8 @@ export default function Settings() {
                             width: isMobile ? '100%' : 36,
                             height: 36,
                             borderRadius: 9,
-                            background: 'rgba(240,106,106,0.08)',
-                            border: '1px solid rgba(240,106,106,0.2)',
+                            background: 'rgba(244,124,124,0.08)',
+                            border: '1px solid rgba(244,124,124,0.2)',
                             color: 'var(--red)',
                             cursor: 'pointer',
                             display: 'flex',
@@ -1505,7 +1505,7 @@ export default function Settings() {
                           }}
                           title="Excluir ganho fixo"
                         >
-                          🗑️
+                          <Trash2 size={16} />
                         </button>
                       </div>
 
@@ -1615,7 +1615,7 @@ export default function Settings() {
               )}
 
               {confirmaSenha && novaSenha === confirmaSenha && novaSenha.length >= 8 && (
-                <div style={{ fontSize: 12, color: 'var(--accent)', marginTop: 5 }}>✓ Senhas coincidem</div>
+                <div style={{ fontSize: 12, color: 'var(--accent)', marginTop: 5 }}>Senhas coincidem</div>
               )}
             </div>
 
@@ -1623,7 +1623,7 @@ export default function Settings() {
 
             <Divider />
 
-            <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 14, fontWeight: 700, marginBottom: 14 }}>
+            <div style={{ fontFamily: 'var(--font-title)', fontSize: 14, fontWeight: 700, marginBottom: 14 }}>
               Sessão atual
             </div>
 
@@ -1633,22 +1633,22 @@ export default function Settings() {
               justifyContent: 'space-between',
               gap: 12,
               padding: '12px 16px',
-              background: 'rgba(74,240,196,0.06)',
-              border: '1px solid rgba(74,240,196,0.15)',
+              background: 'rgba(62,207,142,0.06)',
+              border: '1px solid rgba(62,207,142,0.15)',
               borderRadius: 10,
               flexDirection: isMobile ? 'column' : 'row',
             }}>
               <div>
                 <div style={{ fontSize: 13, fontWeight: 600 }}>Este dispositivo</div>
-                <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>Sessão activa agora</div>
+                <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>Sessão ativa agora</div>
               </div>
 
               <span style={{
                 fontSize: 12,
                 fontWeight: 700,
                 color: 'var(--accent)',
-                background: 'rgba(74,240,196,0.1)',
-                border: '1px solid rgba(74,240,196,0.2)',
+                background: 'rgba(62,207,142,0.1)',
+                border: '1px solid rgba(62,207,142,0.2)',
                 padding: '3px 10px',
                 borderRadius: 20,
               }}>
@@ -1656,29 +1656,6 @@ export default function Settings() {
               </span>
             </div>
 
-            <Divider />
-
-            <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 14, fontWeight: 700, color: 'var(--red)', marginBottom: 14 }}>
-              Zona de perigo
-            </div>
-
-            <button
-              onClick={() => { if (window.confirm('Tens a certeza que queres apagar a conta? Esta ação é irreversível.')) alert('Contacta o suporte para apagar a conta.') }}
-              style={{
-                background: 'rgba(240,106,106,0.08)',
-                border: '1px solid rgba(240,106,106,0.2)',
-                color: 'var(--red)',
-                borderRadius: 10,
-                padding: '10px 20px',
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'all 0.18s',
-                width: isMobile ? '100%' : 'fit-content',
-              }}
-            >
-              🗑️ Apagar conta
-            </button>
           </SectionCard>
         )}
       </div>
@@ -1691,8 +1668,8 @@ export default function Settings() {
         input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none }
         input::placeholder { color: rgba(122,154,191,0.35) !important }
         input:focus, select:focus {
-            border-color: rgba(46,99,232,0.45) !important;
-            box-shadow: 0 0 0 3px rgba(46,99,232,0.1) !important;
+            border-color: rgba(53,99,233,0.45) !important;
+            box-shadow: 0 0 0 3px rgba(53,99,233,0.1) !important;
             outline: none !important;
           }
 

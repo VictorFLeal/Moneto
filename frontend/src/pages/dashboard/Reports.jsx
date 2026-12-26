@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getTransactions } from '../../services/api'
+import CategoryIcon from '../../components/ui/CategoryIcon'
+import { downloadTransactionsCsv } from '../../utils/csv'
+import useIsMobile from '../../hooks/useIsMobile'
 
 const months = [
   { label: 'Jan', value: 0 },
@@ -16,39 +19,17 @@ const months = [
   { label: 'Dez', value: 11 },
 ]
 
-const categoryIcons = {
-  Alimentação: '🛒',
-  Transporte: '🚗',
-  Lazer: '🎬',
-  Moradia: '🏠',
-  Saúde: '💊',
-  Educação: '📚',
-  Vestuário: '👕',
-  Trabalho: '💼',
-  Tecnologia: '💻',
-  Salário: '💰',
-  Freelance: '🧾',
-  Investimento: '📈',
-  Outros: '📦',
-}
-
-const categoryColors = ['#4af0c4', '#5b8bf5', '#f0a84a', '#f06a6a', '#a855f7', '#22c55e']
+const categoryColors = ['#3ecf8e', '#7ea2ff', '#f2b155', '#f06a6a', '#a855f7', '#22c55e']
 
 export default function Reports() {
-  const now = new Date()
+  const now = useMemo(() => new Date(), [])
 
   const [transactions, setTransactions] = useState([])
   const [activeMonth, setActiveMonth] = useState(now.getMonth())
   const [loading, setLoading] = useState(true)
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768)
+  const isMobile = useIsMobile()
 
   useEffect(() => {
-    function handleResize() {
-      setIsMobile(window.innerWidth <= 768)
-    }
-
-    window.addEventListener('resize', handleResize)
-
     async function load() {
       try {
         const res = await getTransactions()
@@ -61,8 +42,6 @@ export default function Reports() {
     }
 
     load()
-
-    return () => window.removeEventListener('resize', handleResize)
   }, [])
 
   const filtered = useMemo(() => {
@@ -119,7 +98,6 @@ export default function Reports() {
         name,
         val,
         pct: totalGasto > 0 ? Math.round((val / totalGasto) * 100) : 0,
-        icon: categoryIcons[name] || categoryIcons.Outros,
         color: categoryColors[index % categoryColors.length],
       }))
       .sort((a, b) => b.val - a.val)
@@ -222,7 +200,7 @@ export default function Reports() {
       marginBottom: 6,
     },
     statValue: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: isMobile ? 20 : 22,
       fontWeight: 800,
       letterSpacing: -1,
@@ -237,7 +215,7 @@ export default function Reports() {
       overflow: 'hidden',
     },
     sectionTitle: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: 15,
       fontWeight: 700,
     },
@@ -256,7 +234,7 @@ export default function Reports() {
     },
     progBar: {
       height: 6,
-      background: 'rgba(91,139,245,0.1)',
+      background: 'rgba(255,255,255,0.1)',
       borderRadius: 3,
       overflow: 'hidden',
     },
@@ -270,7 +248,7 @@ export default function Reports() {
       alignItems: 'center',
       gap: 10,
       padding: '10px 0',
-      borderBottom: '1px solid rgba(91,139,245,0.07)',
+      borderBottom: '1px solid rgba(255,255,255,0.07)',
     },
     catIcon: {
       width: 34,
@@ -291,13 +269,13 @@ export default function Reports() {
     },
     catBar: {
       height: 6,
-      background: 'rgba(91,139,245,0.1)',
+      background: 'rgba(255,255,255,0.1)',
       borderRadius: 3,
       overflow: 'hidden',
       display: isMobile ? 'none' : 'block',
     },
     catValue: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: 13,
       fontWeight: 700,
       textAlign: 'right',
@@ -401,32 +379,27 @@ export default function Reports() {
             value: money(totalGasto),
             change: previousGasto > 0 ? `${variation >= 0 ? '↑' : '↓'} ${Math.abs(variation)}% vs mês anterior` : 'Sem comparação',
             up: variation <= 0,
-            icon: '💸',
           },
           {
             label: 'Total recebido',
             value: money(totalRecebido),
             change: totalRecebido > 0 ? 'Entradas no mês' : 'Nenhuma receita',
             up: true,
-            icon: '💰',
           },
           {
             label: 'Maior gasto',
             value: maiorGasto ? maiorGasto.name : 'Nenhum',
             change: maiorGasto ? `${money(maiorGasto.val)} · ${maiorGasto.pct}%` : 'Sem despesas',
             up: null,
-            icon: '📊',
           },
           {
             label: 'Economia',
             value: money(economia),
             change: economia >= 0 ? 'Saldo positivo' : 'Atenção ao saldo',
             up: economia >= 0,
-            icon: '💎',
           },
         ].map(s => (
           <div key={s.label} style={styles.statCard}>
-            <div style={styles.statIcon}>{s.icon}</div>
             <div style={styles.statLabel}>{s.label}</div>
             <div style={styles.statValue}>{s.value}</div>
             <div
@@ -505,7 +478,7 @@ export default function Reports() {
             ) : (
               categories.map(c => (
                 <div key={c.name} style={styles.catRow}>
-                  <div style={{ ...styles.catIcon, background: c.color + '22' }}>{c.icon}</div>
+                  <CategoryIcon name={c.name} />
                   <div style={styles.catName}>{c.name}</div>
 
                   <div style={styles.catBar}>
@@ -522,8 +495,8 @@ export default function Reports() {
       </div>
 
       <div style={styles.actions}>
-        <button style={styles.btnGhost}>📋 Exportar CSV</button>
-        <button style={styles.btnPrimary}>📄 Gerar PDF</button>
+        <button style={styles.btnGhost} onClick={() => downloadTransactionsCsv(filtered, `moneto-${now.getFullYear()}-${String(activeMonth + 1).padStart(2, '0')}.csv`)} disabled={filtered.length === 0}>Exportar CSV</button>
+        <button style={styles.btnPrimary}>Gerar PDF</button>
       </div>
     </div>
   )

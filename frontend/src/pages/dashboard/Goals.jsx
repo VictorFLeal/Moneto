@@ -1,5 +1,7 @@
+import { Plus, Trash2 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { getGoals, createGoal, deleteGoal, addGoalValue } from '../../services/api'
+import { confirmDialog, toast } from '../../components/ui/feedback'
 
 function parseMoney(value) {
   if (!value) return 0
@@ -66,7 +68,7 @@ export default function Goals() {
     const valorMeta = parseMoney(newGoal.valorMeta)
 
     if (!newGoal.titulo || !valorMeta || valorMeta <= 0) {
-      alert('Preencha o nome e um valor válido para a meta.')
+      toast.error('Preencha o nome e um valor válido para a meta.')
       return
     }
 
@@ -93,7 +95,7 @@ export default function Goals() {
       await load()
     } catch (err) {
       console.error(err)
-      alert('Erro ao criar meta.')
+      toast.error('Erro ao criar meta.')
     } finally {
       setSaving(false)
     }
@@ -105,7 +107,7 @@ export default function Goals() {
     const valor = parseMoney(valueToAdd)
 
     if (!valor || valor <= 0) {
-      alert('Digite um valor válido.')
+      toast.error('Digite um valor válido.')
       return
     }
 
@@ -119,14 +121,14 @@ export default function Goals() {
       await load()
     } catch (err) {
       console.error('Erro ao adicionar valor:', err.response?.data || err)
-      alert('Erro ao adicionar valor na meta.')
+      toast.error('Erro ao adicionar valor na meta.')
     } finally {
       setSaving(false)
     }
   }
 
   async function handleDelete(id) {
-    if (!confirm('Apagar esta meta?')) return
+    if (!await confirmDialog('Apagar esta meta?')) return
 
     try {
       setSaving(true)
@@ -134,7 +136,7 @@ export default function Goals() {
       await load()
     } catch (err) {
       console.error(err)
-      alert('Erro ao apagar meta.')
+      toast.error('Erro ao apagar meta.')
     } finally {
       setSaving(false)
     }
@@ -187,7 +189,7 @@ export default function Goals() {
           onClick={() => setShowAdd(v => !v)}
           disabled={saving}
         >
-          ➕ Nova meta
+          Nova meta
         </button>
       </div>
 
@@ -198,7 +200,7 @@ export default function Goals() {
           background: 'var(--bg3)'
         }}>
           <div style={{
-            fontFamily: 'Syne, sans-serif',
+            fontFamily: 'var(--font-title)',
             fontSize: 14,
             fontWeight: 700,
             marginBottom: 14
@@ -229,7 +231,7 @@ export default function Goals() {
 
           <div style={{
             display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
             gap: 10,
             marginBottom: 14
           }}>
@@ -330,7 +332,7 @@ export default function Goals() {
                     <div style={styles.goalTitle}>{g.titulo}</div>
 
                     <div style={styles.goalSub}>
-                      {g.prazo ? `Meta até ${g.prazo}` : 'Sem prazo definido'}
+                      {g.prazo ? `Até ${g.prazo.split('-').reverse().join('/')}` : 'Sem prazo definido'}
                     </div>
                   </div>
 
@@ -340,7 +342,7 @@ export default function Goals() {
                     title="Apagar"
                     disabled={saving}
                   >
-                    🗑️
+                    <Trash2 size={16} />
                   </button>
                 </div>
 
@@ -351,7 +353,7 @@ export default function Goals() {
                   alignItems: 'flex-end'
                 }}>
                   <div style={{
-                    fontFamily: 'Syne, sans-serif',
+                    fontFamily: 'var(--font-title)',
                     fontSize: 22,
                     fontWeight: 800,
                     color
@@ -382,7 +384,7 @@ export default function Goals() {
                 }}>
                   {pct}% concluído {left > 0
                     ? `· Faltam R$ ${formatCurrency(left)}`
-                    : '· Meta atingida! 🎉'}
+                    : '· Meta atingida!'}
                 </div>
 
                 <button
@@ -396,7 +398,7 @@ export default function Goals() {
                   onClick={() => setSelectedGoal(g)}
                   disabled={saving}
                 >
-                  💰 Adicionar valor
+                  Adicionar valor
                 </button>
               </div>
             )
@@ -405,7 +407,7 @@ export default function Goals() {
           <div
             style={{
               ...styles.goalCard,
-              border: '1px dashed rgba(91,139,245,0.25)',
+              border: '1px dashed rgba(255,255,255,0.25)',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -420,7 +422,7 @@ export default function Goals() {
               opacity: 0.25,
               marginBottom: 8
             }}>
-              ➕
+              <Plus size={26} />
             </div>
 
             <div style={{
@@ -436,12 +438,12 @@ export default function Goals() {
       {completed.length > 0 && (
         <div style={{ marginTop: 24 }}>
           <div style={{
-            fontFamily: 'Syne, sans-serif',
+            fontFamily: 'var(--font-title)',
             fontSize: 15,
             fontWeight: 700,
             marginBottom: 12
           }}>
-            🏆 Concluídas
+            Concluídas
           </div>
 
           <div style={styles.card}>
@@ -453,20 +455,20 @@ export default function Goals() {
                   alignItems: 'center',
                   gap: 14,
                   padding: '12px 0',
-                  borderBottom: '1px solid rgba(91,139,245,0.07)'
+                  borderBottom: '1px solid rgba(255,255,255,0.07)'
                 }}
               >
                 <div style={{
                   width: 40,
                   height: 40,
                   borderRadius: 12,
-                  background: 'rgba(74,240,196,0.1)',
+                  background: 'rgba(62,207,142,0.1)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: 17
                 }}>
-                  ✅
+                  ✓
                 </div>
 
                 <div style={{ flex: 1 }}>
@@ -489,8 +491,8 @@ export default function Goals() {
                   fontSize: 12,
                   fontWeight: 600,
                   color: 'var(--accent)',
-                  background: 'rgba(74,240,196,0.1)',
-                  border: '1px solid rgba(74,240,196,0.2)',
+                  background: 'rgba(62,207,142,0.1)',
+                  border: '1px solid rgba(62,207,142,0.2)',
                   padding: '3px 10px',
                   borderRadius: 20
                 }}>
@@ -503,7 +505,7 @@ export default function Goals() {
                   title="Apagar"
                   disabled={saving}
                 >
-                  🗑️
+                  <Trash2 size={16} />
                 </button>
               </div>
             ))}
@@ -515,7 +517,7 @@ export default function Goals() {
         <div style={styles.modalOverlay}>
           <div style={styles.modal}>
             <div style={{
-              fontFamily: 'Syne, sans-serif',
+              fontFamily: 'var(--font-title)',
               fontSize: 18,
               fontWeight: 800,
               marginBottom: 8
@@ -574,7 +576,7 @@ export default function Goals() {
 const styles = {
   g2: {
     display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
     gap: 16
   },
 
@@ -604,7 +606,7 @@ const styles = {
   },
 
   goalTitle: {
-    fontFamily: 'Syne, sans-serif',
+    fontFamily: 'var(--font-title)',
     fontSize: 15,
     fontWeight: 700
   },
@@ -617,7 +619,7 @@ const styles = {
 
   progBar: {
     height: 8,
-    background: 'rgba(91,139,245,0.1)',
+    background: 'rgba(255,255,255,0.1)',
     borderRadius: 4,
     overflow: 'hidden'
   },

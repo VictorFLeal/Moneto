@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getTransactions } from '../../services/api'
+import CategoryIcon from '../../components/ui/CategoryIcon'
+import useIsMobile from '../../hooks/useIsMobile'
 
 const weekDays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
@@ -7,21 +9,6 @@ const monthNames = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
 ]
-
-const catIcon = {
-  Alimentação: { icon: '🛒', bg: 'rgba(74,240,196,0.1)' },
-  Transporte: { icon: '🚗', bg: 'rgba(46,99,232,0.1)' },
-  Lazer: { icon: '🎬', bg: 'rgba(240,168,74,0.1)' },
-  Moradia: { icon: '🏠', bg: 'rgba(91,139,245,0.1)' },
-  Saúde: { icon: '💊', bg: 'rgba(240,106,106,0.1)' },
-  Educação: { icon: '📚', bg: 'rgba(46,99,232,0.1)' },
-  Trabalho: { icon: '💼', bg: 'rgba(74,240,196,0.1)' },
-  Tecnologia: { icon: '💻', bg: 'rgba(91,139,245,0.1)' },
-  Salário: { icon: '💰', bg: 'rgba(74,240,196,0.1)' },
-  Freelance: { icon: '🧾', bg: 'rgba(240,168,74,0.1)' },
-  Investimento: { icon: '📈', bg: 'rgba(74,240,196,0.1)' },
-  Outros: { icon: '📦', bg: 'rgba(91,139,245,0.1)' },
-}
 
 export default function Calendar() {
   const today = new Date()
@@ -31,15 +18,9 @@ export default function Calendar() {
   const [currentMonth, setCurrentMonth] = useState(today.getMonth())
   const [currentYear, setCurrentYear] = useState(today.getFullYear())
   const [selectedDay, setSelectedDay] = useState(today.getDate())
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768)
+  const isMobile = useIsMobile()
 
   useEffect(() => {
-    function handleResize() {
-      setIsMobile(window.innerWidth <= 768)
-    }
-
-    window.addEventListener('resize', handleResize)
-
     async function load() {
       try {
         const res = await getTransactions()
@@ -52,8 +33,6 @@ export default function Calendar() {
     }
 
     load()
-
-    return () => window.removeEventListener('resize', handleResize)
   }, [])
 
   const monthTransactions = useMemo(() => {
@@ -131,9 +110,6 @@ export default function Calendar() {
     setSelectedDay(1)
   }
 
-  function getTxStyle(categoria) {
-    return catIcon[categoria] || catIcon.Outros
-  }
 
   function money(value) {
     return Number(value || 0).toLocaleString('pt-BR', {
@@ -198,7 +174,7 @@ export default function Calendar() {
       flexShrink: 0,
     },
     calTitle: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: isMobile ? 13 : 14,
       fontWeight: 700,
       textAlign: 'center',
@@ -255,7 +231,7 @@ export default function Calendar() {
       display: 'block',
     },
     sectionTitle: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: 15,
       fontWeight: 700,
       marginBottom: 14,
@@ -273,7 +249,7 @@ export default function Calendar() {
       alignItems: 'center',
       gap: 12,
       padding: '10px 0',
-      borderBottom: '1px solid rgba(91,139,245,0.07)',
+      borderBottom: '1px solid rgba(255,255,255,0.07)',
       minWidth: 0,
     },
     txIcon: {
@@ -306,7 +282,7 @@ export default function Calendar() {
       whiteSpace: 'nowrap',
     },
     txValue: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: isMobile ? 13 : 14,
       fontWeight: 700,
       whiteSpace: 'nowrap',
@@ -316,8 +292,8 @@ export default function Calendar() {
       fontSize: 12,
       fontWeight: 600,
       color: 'var(--blue-l)',
-      background: 'rgba(46,99,232,0.12)',
-      border: '1px solid rgba(46,99,232,0.2)',
+      background: 'rgba(53,99,233,0.12)',
+      border: '1px solid rgba(53,99,233,0.2)',
       padding: '3px 10px',
       borderRadius: 20,
       whiteSpace: 'nowrap',
@@ -391,18 +367,17 @@ export default function Calendar() {
           </div>
 
           <div style={{ ...styles.card, marginTop: 16 }}>
-            <div style={styles.sectionTitle}>📌 Próximos lançamentos</div>
+            <div style={styles.sectionTitle}>Próximos lançamentos</div>
 
             {upcoming.length === 0 ? (
               <div style={styles.empty}>Nenhum lançamento futuro encontrado</div>
             ) : (
               upcoming.map(t => {
-                const txStyle = getTxStyle(t.categoria)
                 const isExpense = t.tipo === 'DESPESA'
 
                 return (
                   <div key={t.id} style={styles.txItem}>
-                    <div style={{ ...styles.txIcon, background: txStyle.bg }}>{txStyle.icon}</div>
+                    <CategoryIcon name={t.categoria} />
 
                     <div style={styles.txInfo}>
                       <div style={styles.txName}>{t.descricao || 'Sem descrição'}</div>
@@ -429,11 +404,11 @@ export default function Calendar() {
         <div style={styles.card}>
           <div style={styles.dayHeader}>
             <div style={styles.sectionTitle}>
-              📅 Dia {selectedDay} de {monthNames[currentMonth]}
+              Dia {selectedDay} de {monthNames[currentMonth]}
             </div>
 
             <span style={styles.badge}>
-              {selectedDayTransactions.length} transação{selectedDayTransactions.length !== 1 ? 'ões' : ''}
+              {selectedDayTransactions.length} {selectedDayTransactions.length === 1 ? 'transação' : 'transações'}
             </span>
           </div>
 
@@ -441,12 +416,11 @@ export default function Calendar() {
             <div style={styles.empty}>Nenhuma transação neste dia</div>
           ) : (
             selectedDayTransactions.map(t => {
-              const txStyle = getTxStyle(t.categoria)
               const isExpense = t.tipo === 'DESPESA'
 
               return (
                 <div key={t.id} style={styles.txItem}>
-                  <div style={{ ...styles.txIcon, background: txStyle.bg }}>{txStyle.icon}</div>
+                  <CategoryIcon name={t.categoria} />
 
                   <div style={styles.txInfo}>
                     <div style={styles.txName}>{t.descricao || 'Sem descrição'}</div>

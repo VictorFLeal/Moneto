@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { getReserves, createReserve, updateReserve, deleteReserve, depositReserve, withdrawReserve } from '../../services/api'
+import { Pencil, PiggyBank, Trash2 } from 'lucide-react'
+import useIsMobile from '../../hooks/useIsMobile'
+import { confirmDialog, toast } from '../../components/ui/feedback'
 
 export default function Reservas() {
   const [reserves, setReserves] = useState([])
   const [loading, setLoading] = useState(true)
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768)
+  const isMobile = useIsMobile()
 
   const [nome, setNome] = useState('')
   const [categoria, setCategoria] = useState('')
@@ -15,15 +18,6 @@ export default function Reservas() {
   const [editCategoria, setEditCategoria] = useState('')
   const [editMeta, setEditMeta] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
-
-  useEffect(() => {
-    function handleResize() {
-      setIsMobile(window.innerWidth <= 768)
-    }
-
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
 
   async function load() {
     try {
@@ -42,7 +36,7 @@ export default function Reservas() {
 
   async function handleCreate() {
     if (!nome.trim() || !categoria.trim()) {
-      alert('Preencha o nome e a categoria da reserva.')
+      toast.error('Preencha o nome e a categoria da reserva.')
       return
     }
 
@@ -60,7 +54,7 @@ export default function Reservas() {
       load()
     } catch (err) {
       console.error('Erro ao criar reserva:', err)
-      alert('Erro ao criar reserva.')
+      toast.error('Erro ao criar reserva.')
     }
   }
 
@@ -82,7 +76,7 @@ export default function Reservas() {
     if (!editingReserve) return
 
     if (!editNome.trim() || !editCategoria.trim()) {
-      alert('Preencha o nome e a categoria da reserva.')
+      toast.error('Preencha o nome e a categoria da reserva.')
       return
     }
 
@@ -101,14 +95,14 @@ export default function Reservas() {
       load()
     } catch (err) {
       console.error('Erro ao editar reserva:', err)
-      alert('Erro ao editar reserva.')
+      toast.error('Erro ao editar reserva.')
     } finally {
       setSavingEdit(false)
     }
   }
 
   async function handleDelete(id) {
-    const confirmar = window.confirm('Tem certeza que deseja excluir esta reserva?')
+    const confirmar = await confirmDialog('Tem certeza que deseja excluir esta reserva?')
 
     if (!confirmar) return
 
@@ -117,7 +111,7 @@ export default function Reservas() {
       load()
     } catch (err) {
       console.error('Erro ao excluir reserva:', err)
-      alert('Erro ao excluir reserva.')
+      toast.error('Erro ao excluir reserva.')
     }
   }
 
@@ -131,7 +125,7 @@ export default function Reservas() {
       load()
     } catch (err) {
       console.error('Erro ao adicionar valor:', err)
-      alert('Erro ao adicionar valor.')
+      toast.error('Erro ao adicionar valor.')
     }
   }
 
@@ -145,7 +139,7 @@ export default function Reservas() {
       load()
     } catch (err) {
       console.error('Erro ao retirar valor:', err)
-      alert('Erro ao retirar valor.')
+      toast.error('Erro ao retirar valor.')
     }
   }
 
@@ -176,7 +170,7 @@ export default function Reservas() {
       marginBottom: 24,
     },
     title: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: isMobile ? 20 : 22,
       fontWeight: 800,
       marginBottom: 4,
@@ -224,7 +218,7 @@ export default function Reservas() {
       borderRadius: '50%',
       filter: 'blur(40px)',
       pointerEvents: 'none',
-      background: 'rgba(74,240,196,0.2)',
+      background: 'rgba(62,207,142,0.2)',
     },
     statIcon: {
       position: 'absolute',
@@ -242,7 +236,7 @@ export default function Reservas() {
       marginBottom: 10,
     },
     statValue: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: isMobile ? 22 : 24,
       fontWeight: 800,
       letterSpacing: -1,
@@ -262,7 +256,7 @@ export default function Reservas() {
       gap: 12,
     },
     sectionTitle: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: 15,
       fontWeight: 700,
     },
@@ -275,7 +269,7 @@ export default function Reservas() {
       width: '100%',
       boxSizing: 'border-box',
       background: 'rgba(255,255,255,0.04)',
-      border: '1px solid rgba(91,139,245,0.14)',
+      border: '1px solid rgba(255,255,255,0.14)',
       borderRadius: 10,
       padding: '11px 14px',
       color: 'var(--white)',
@@ -291,7 +285,7 @@ export default function Reservas() {
       fontSize: 13,
       fontWeight: 600,
       cursor: 'pointer',
-      boxShadow: '0 0 20px rgba(46,99,232,0.25)',
+      boxShadow: 'none',
       width: isMobile ? '100%' : 'fit-content',
     },
     reserveGrid: {
@@ -318,8 +312,8 @@ export default function Reservas() {
       width: 42,
       height: 42,
       borderRadius: 12,
-      background: 'rgba(74,240,196,0.1)',
-      border: '1px solid rgba(74,240,196,0.18)',
+      background: 'rgba(62,207,142,0.1)',
+      border: '1px solid rgba(62,207,142,0.18)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -327,7 +321,7 @@ export default function Reservas() {
       flexShrink: 0,
     },
     reserveName: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: 15,
       fontWeight: 800,
       marginBottom: 4,
@@ -339,7 +333,7 @@ export default function Reservas() {
       wordBreak: 'break-word',
     },
     amount: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: 22,
       fontWeight: 800,
       marginBottom: 4,
@@ -351,7 +345,7 @@ export default function Reservas() {
     },
     progBar: {
       height: 6,
-      background: 'rgba(91,139,245,0.1)',
+      background: 'rgba(255,255,255,0.1)',
       borderRadius: 3,
       overflow: 'hidden',
       marginBottom: 10,
@@ -370,9 +364,9 @@ export default function Reservas() {
     },
     btnSmall: {
       flex: 1,
-      background: 'rgba(46,99,232,0.12)',
+      background: 'rgba(53,99,233,0.12)',
       color: 'var(--blue-l)',
-      border: '1px solid rgba(46,99,232,0.25)',
+      border: '1px solid rgba(53,99,233,0.25)',
       borderRadius: 9,
       padding: '9px 12px',
       fontSize: 12,
@@ -381,9 +375,9 @@ export default function Reservas() {
     },
     btnDanger: {
       flex: 1,
-      background: 'rgba(240,106,106,0.08)',
+      background: 'rgba(244,124,124,0.08)',
       color: 'var(--red)',
-      border: '1px solid rgba(240,106,106,0.2)',
+      border: '1px solid rgba(244,124,124,0.2)',
       borderRadius: 9,
       padding: '9px 12px',
       fontSize: 12,
@@ -394,9 +388,9 @@ export default function Reservas() {
       width: 34,
       height: 34,
       borderRadius: 9,
-      background: 'rgba(46,99,232,0.12)',
+      background: 'rgba(53,99,233,0.12)',
       color: 'var(--blue-l)',
-      border: '1px solid rgba(46,99,232,0.25)',
+      border: '1px solid rgba(53,99,233,0.25)',
       cursor: 'pointer',
       display: 'flex',
       alignItems: 'center',
@@ -408,9 +402,9 @@ export default function Reservas() {
       width: 34,
       height: 34,
       borderRadius: 9,
-      background: 'rgba(240,106,106,0.08)',
+      background: 'rgba(244,124,124,0.08)',
       color: 'var(--red)',
-      border: '1px solid rgba(240,106,106,0.2)',
+      border: '1px solid rgba(244,124,124,0.2)',
       cursor: 'pointer',
       display: 'flex',
       alignItems: 'center',
@@ -454,7 +448,7 @@ export default function Reservas() {
       marginBottom: 18,
     },
     modalTitle: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: 17,
       fontWeight: 800,
     },
@@ -497,7 +491,7 @@ export default function Reservas() {
       cursor: savingEdit ? 'not-allowed' : 'pointer',
       opacity: savingEdit ? 0.75 : 1,
       width: isMobile ? '100%' : 'auto',
-      boxShadow: '0 0 20px rgba(46,99,232,0.25)',
+      boxShadow: 'none',
     },
   }
 
@@ -520,7 +514,7 @@ export default function Reservas() {
   return (
     <div style={styles.wrap}>
       <div style={styles.header}>
-        <h2 style={styles.title}>Cofrinho MONETO 💰</h2>
+        <h2 style={styles.title}>Cofrinho</h2>
         <p style={styles.subtitle}>
           Separe dinheiro para objetivos importantes sem perder o controle do seu mês.
         </p>
@@ -528,24 +522,18 @@ export default function Reservas() {
 
       <div style={styles.gStats}>
         <div style={styles.statCard}>
-          <div style={styles.statGlow} />
-          <div style={styles.statIcon}>💰</div>
           <div style={styles.statLabel}>Total reservado</div>
           <div style={styles.statValue}>R$ {format(totalReservado)}</div>
           <div style={styles.statChange}>Dinheiro guardado</div>
         </div>
 
         <div style={styles.statCard}>
-          <div style={styles.statGlow} />
-          <div style={styles.statIcon}>🎯</div>
           <div style={styles.statLabel}>Metas cadastradas</div>
           <div style={styles.statValue}>{reserves.length}</div>
           <div style={styles.statChange}>Reservas ativas</div>
         </div>
 
         <div style={styles.statCard}>
-          <div style={styles.statGlow} />
-          <div style={styles.statIcon}>📈</div>
           <div style={styles.statLabel}>Meta total</div>
           <div style={styles.statValue}>R$ {format(totalMetas)}</div>
           <div style={styles.statChange}>Objetivos planejados</div>
@@ -623,8 +611,7 @@ export default function Reservas() {
 
       {reserves.length === 0 ? (
         <div style={styles.empty}>
-          <div style={{ fontSize: 36, marginBottom: 10 }}>💰</div>
-          <div style={{ fontFamily: 'Syne, sans-serif', fontWeight: 700, marginBottom: 6 }}>
+          <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, marginBottom: 6 }}>
             Nenhuma reserva ainda
           </div>
           <div style={{ fontSize: 13 }}>
@@ -642,7 +629,7 @@ export default function Reservas() {
               <div key={r.id} style={styles.reserveCard}>
                 <div style={styles.reserveTop}>
                   <div style={{ display: 'flex', gap: 12, minWidth: 0 }}>
-                    <div style={styles.reserveIcon}>💰</div>
+                    <div style={styles.reserveIcon}><PiggyBank size={20} /></div>
 
                     <div style={{ minWidth: 0 }}>
                       <div style={styles.reserveName}>{r.nome}</div>
@@ -652,11 +639,11 @@ export default function Reservas() {
 
                   <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
                     <button style={styles.btnEdit} onClick={() => openEdit(r)} title="Editar reserva">
-                      ✏️
+                      <Pencil size={16} />
                     </button>
 
                     <button style={styles.btnDeleteIcon} onClick={() => handleDelete(r.id)} title="Excluir reserva">
-                      🗑️
+                      <Trash2 size={16} />
                     </button>
                   </div>
                 </div>
@@ -738,7 +725,7 @@ export default function Reservas() {
       <style>{`
         input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none }
         input::placeholder { color: rgba(122,154,191,0.35) !important }
-        input:focus { border-color: rgba(46,99,232,0.45) !important; box-shadow: 0 0 0 3px rgba(46,99,232,0.1) !important; outline: none !important }
+        input:focus { border-color: rgba(53,99,233,0.45) !important; box-shadow: 0 0 0 3px rgba(53,99,233,0.1) !important; outline: none !important }
       `}</style>
     </div>
   )

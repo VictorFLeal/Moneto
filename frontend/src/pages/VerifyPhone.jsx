@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, Link } from 'react-router-dom'
 import { verifyPhone, resendCode } from '../services/api'
+import useIsMobile from '../hooks/useIsMobile'
 
 export default function VerifyPhone() {
   const navigate = useNavigate()
@@ -15,16 +16,7 @@ export default function VerifyPhone() {
   const [loading, setLoading] = useState(false)
   const [resending, setResending] = useState(false)
   const [timer, setTimer] = useState(30)
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768)
-
-  useEffect(() => {
-    function handleResize() {
-      setIsMobile(window.innerWidth <= 768)
-    }
-
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
+  const isMobile = useIsMobile()
 
   useEffect(() => {
     if (timer <= 0) return
@@ -59,7 +51,7 @@ export default function VerifyPhone() {
         codigo,
       })
 
-      setMessage('WhatsApp verificado com sucesso ✅')
+      setMessage('WhatsApp verificado com sucesso')
 
       setTimeout(() => {
         navigate('/dashboard')
@@ -87,7 +79,7 @@ export default function VerifyPhone() {
 
       await resendCode(telefone)
 
-      setMessage('Novo código enviado no WhatsApp 📩')
+      setMessage('Novo código enviado no WhatsApp')
       setTimer(30)
 
     } catch (err) {
@@ -124,7 +116,7 @@ export default function VerifyPhone() {
       width: isMobile ? 300 : 420,
       height: isMobile ? 300 : 420,
       borderRadius: '50%',
-      background: 'radial-gradient(circle, rgba(74,240,196,0.08) 0%, transparent 70%)',
+      background: 'radial-gradient(circle, rgba(62,207,142,0.08) 0%, transparent 70%)',
       bottom: -120,
       right: -100,
       filter: 'blur(100px)',
@@ -133,8 +125,8 @@ export default function VerifyPhone() {
     card: {
       width: '100%',
       maxWidth: 430,
-      background: 'rgba(10,21,48,0.72)',
-      border: '1px solid rgba(91,139,245,0.14)',
+      background: 'rgba(20,25,34,0.72)',
+      border: '1px solid rgba(255,255,255,0.14)',
       borderRadius: 20,
       padding: isMobile ? '24px 18px' : '32px 28px',
       backdropFilter: 'blur(20px)',
@@ -144,7 +136,7 @@ export default function VerifyPhone() {
       boxSizing: 'border-box',
     },
     logo: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: 22,
       fontWeight: 800,
       textAlign: 'center',
@@ -156,8 +148,8 @@ export default function VerifyPhone() {
       width: 64,
       height: 64,
       borderRadius: '50%',
-      background: 'rgba(46,99,232,0.12)',
-      border: '1px solid rgba(91,139,245,0.22)',
+      background: 'rgba(53,99,233,0.12)',
+      border: '1px solid rgba(255,255,255,0.22)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -165,7 +157,7 @@ export default function VerifyPhone() {
       margin: '0 auto 18px',
     },
     title: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: isMobile ? 23 : 26,
       fontWeight: 800,
       letterSpacing: -0.5,
@@ -210,7 +202,7 @@ export default function VerifyPhone() {
       color: 'var(--white)',
       fontSize: 22,
       fontWeight: 800,
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       letterSpacing: 8,
       textAlign: 'center',
       outline: 'none',
@@ -227,13 +219,13 @@ export default function VerifyPhone() {
       fontWeight: 700,
       cursor: loading ? 'not-allowed' : 'pointer',
       opacity: loading ? 0.7 : 1,
-      boxShadow: '0 0 28px rgba(46,99,232,0.35)',
+      boxShadow: 'none',
       marginTop: 4,
     },
     resendBtn: {
       width: '100%',
       background: 'transparent',
-      border: '1px solid rgba(91,139,245,0.18)',
+      border: '1px solid rgba(255,255,255,0.18)',
       borderRadius: 10,
       padding: 12,
       color: timer > 0 ? 'var(--muted)' : 'var(--blue-l)',
@@ -244,8 +236,8 @@ export default function VerifyPhone() {
     },
     alertSuccess: {
       marginTop: 16,
-      background: 'rgba(74,240,196,0.08)',
-      border: '1px solid rgba(74,240,196,0.22)',
+      background: 'rgba(62,207,142,0.08)',
+      border: '1px solid rgba(62,207,142,0.22)',
       color: 'var(--accent)',
       borderRadius: 10,
       padding: 12,
@@ -255,8 +247,8 @@ export default function VerifyPhone() {
     },
     alertError: {
       marginTop: 16,
-      background: 'rgba(240,106,106,0.08)',
-      border: '1px solid rgba(240,106,106,0.22)',
+      background: 'rgba(244,124,124,0.08)',
+      border: '1px solid rgba(244,124,124,0.22)',
       color: 'var(--red)',
       borderRadius: 10,
       padding: 12,
@@ -279,13 +271,9 @@ export default function VerifyPhone() {
 
   return (
     <div style={styles.page}>
-      <div style={styles.blob1} />
-      <div style={styles.blob2} />
 
       <div style={styles.card}>
         <div style={styles.logo}>MONETO</div>
-
-        <div style={styles.iconBox}>🔐</div>
 
         <h1 style={styles.title}>Verifique seu WhatsApp</h1>
 
@@ -355,8 +343,8 @@ export default function VerifyPhone() {
         }
 
         input:focus {
-          border-color: rgba(46,99,232,0.45) !important;
-          box-shadow: 0 0 0 3px rgba(46,99,232,0.1) !important;
+          border-color: rgba(53,99,233,0.45) !important;
+          box-shadow: 0 0 0 3px rgba(53,99,233,0.1) !important;
         }
       `}</style>
     </div>

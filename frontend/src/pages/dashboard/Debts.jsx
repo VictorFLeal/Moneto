@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react'
 import { getDebts, createDebt, updateDebt, deleteDebt } from '../../services/api'
+import useIsMobile from '../../hooks/useIsMobile'
+import { confirmDialog } from '../../components/ui/feedback'
 
 const strategies = [
   {
     id: 'avalanche',
-    icon: '🏔️',
     title: 'Método Avalanche',
     sub: 'Paga primeiro a maior taxa de juros',
     benefit: 'Economiza mais dinheiro no total',
-    tag: 'Recomendado pela IA',
+    tag: 'Menos juros',
     tagColor: 'var(--accent)',
     desc: 'Matematicamente ótimo. Elimina os juros mais caros primeiro, reduzindo o total pago ao longo do tempo. Ideal para quem tem disciplina e foco em economizar.'
   },
   {
     id: 'snowball',
-    icon: '⛄',
     title: 'Método Bola de Neve',
     sub: 'Paga primeiro a menor dívida',
     benefit: 'Gera motivação com vitórias rápidas',
@@ -24,7 +24,6 @@ const strategies = [
   },
   {
     id: 'hibrido',
-    icon: '⚡',
     title: 'Método Híbrido',
     sub: 'Combina Avalanche + Bola de Neve',
     benefit: 'Equilíbrio entre economia e motivação',
@@ -36,28 +35,24 @@ const strategies = [
 
 const tips = [
   {
-    icon: '💡',
     title: 'Negocia as taxas',
     body: 'Muitos bancos aceitam renegociação. Liga para o banco e pede redução de juros antes de aceitar parcelamentos ruins.'
   },
   {
-    icon: '🔄',
     title: 'Portabilidade de crédito',
     body: 'Se uma dívida tem juros muito altos, vale comparar com empréstimo pessoal ou portabilidade para reduzir o custo.'
   },
   {
-    icon: '📱',
     title: 'Registra todo pagamento',
-    body: 'Sempre que pagar uma parcela, atualiza o valor pago para o Moneto recalcular teu progresso.'
+    body: 'Sempre que pagar uma parcela, atualiza o valor pago para o Moneto recalcular seu progresso.'
   },
   {
-    icon: '🎯',
     title: 'Prioriza uma dívida por vez',
-    body: 'Pagar várias ao mesmo tempo pode dar sensação de esforço sem avanço. Escolhe uma principal e acelera nela.'
+    body: 'Pagar várias ao mesmo tempo pode dar sensação de esforço sem avanço. Escolha uma principal e acelere nela.'
   },
 ]
 
-const colors = ['#f06a6a', '#f0a84a', '#5b8bf5', '#8b5cf6', '#4af0c4']
+const colors = ['#f06a6a', '#f2b155', '#7ea2ff', '#8b5cf6', '#3ecf8e']
 
 function money(value) {
   return Number(value || 0).toLocaleString('pt-BR', {
@@ -116,7 +111,7 @@ export default function Debts() {
   const [showAdd, setShowAdd] = useState(false)
   const [activeTab, setActiveTab] = useState('plano')
   const [debtMode, setDebtMode] = useState(false)
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768)
+  const isMobile = useIsMobile()
 
   const [paymentModal, setPaymentModal] = useState(null)
   const [paymentValue, setPaymentValue] = useState('')
@@ -129,16 +124,6 @@ export default function Debts() {
     due: '',
     category: '',
   })
-
-  useEffect(() => {
-    function handleResize() {
-      setIsMobile(window.innerWidth <= 768)
-    }
-
-    window.addEventListener('resize', handleResize)
-
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
 
   async function loadDebts() {
     try {
@@ -173,7 +158,7 @@ export default function Debts() {
 
   async function addDebt() {
     if (!newDebt.name || !newDebt.total) {
-      showError('Preenche pelo menos o nome e o valor total da dívida.')
+      showError('Preencha pelo menos o nome e o valor total da dívida.')
       return
     }
 
@@ -279,7 +264,7 @@ export default function Debts() {
   }
 
   async function removeDebt(debt) {
-    const ok = window.confirm(`Excluir a dívida "${debt.name}"?`)
+    const ok = await confirmDialog(`Excluir a dívida "${debt.name}"?`)
     if (!ok) return
 
     try {
@@ -339,10 +324,10 @@ export default function Debts() {
   })()
 
   const tabs = [
-    { id: 'plano', label: '📋 Plano de quitação' },
-    { id: 'simular', label: '🔢 Simulador' },
-    { id: 'dicas', label: '💡 Dicas da IA' },
-    { id: 'historico', label: '📈 Progresso' },
+    { id: 'plano', label: 'Plano de quitação' },
+    { id: 'simular', label: 'Simulador' },
+    { id: 'dicas', label: 'Dicas' },
+    { id: 'historico', label: 'Progresso' },
   ]
 
   const styles = {
@@ -380,8 +365,8 @@ export default function Debts() {
       backdropFilter: 'blur(10px)',
     },
     debtModeCard: {
-      background: debtMode ? 'rgba(240,106,106,0.08)' : 'rgba(91,139,245,0.08)',
-      border: debtMode ? '1px solid rgba(240,106,106,0.25)' : '1px solid rgba(91,139,245,0.25)',
+      background: debtMode ? 'rgba(244,124,124,0.08)' : 'rgba(255,255,255,0.08)',
+      border: debtMode ? '1px solid rgba(244,124,124,0.25)' : '1px solid rgba(255,255,255,0.25)',
       borderRadius: 16,
       padding: isMobile ? 16 : 18,
       marginBottom: 20,
@@ -433,7 +418,7 @@ export default function Debts() {
       marginBottom: 6,
     },
     kpiValue: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: isMobile ? 20 : 22,
       fontWeight: 800,
       letterSpacing: -1,
@@ -493,7 +478,7 @@ export default function Debts() {
       gap: 16,
     },
     sectionTitle: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: 15,
       fontWeight: 700,
       marginBottom: 14,
@@ -509,7 +494,7 @@ export default function Debts() {
       width: 36,
       height: 36,
       borderRadius: 10,
-      background: 'rgba(46,99,232,0.15)',
+      background: 'rgba(53,99,233,0.15)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -522,7 +507,7 @@ export default function Debts() {
       lineHeight: 1.5,
       marginTop: 6,
       padding: 8,
-      background: 'rgba(46,99,232,0.08)',
+      background: 'rgba(53,99,233,0.08)',
       borderRadius: 8,
     },
     radio: {
@@ -538,8 +523,8 @@ export default function Debts() {
     },
     projection: {
       padding: 14,
-      background: debtMode ? 'rgba(240,106,106,0.06)' : 'rgba(74,240,196,0.06)',
-      border: debtMode ? '1px solid rgba(240,106,106,0.16)' : '1px solid rgba(74,240,196,0.15)',
+      background: debtMode ? 'rgba(244,124,124,0.06)' : 'rgba(62,207,142,0.06)',
+      border: debtMode ? '1px solid rgba(244,124,124,0.16)' : '1px solid rgba(62,207,142,0.15)',
       borderRadius: 10,
     },
     input: {
@@ -586,8 +571,8 @@ export default function Debts() {
       width: isMobile ? '100%' : 'auto',
     },
     miniBtn: {
-      background: 'rgba(91,139,245,0.12)',
-      border: '1px solid rgba(91,139,245,0.25)',
+      background: 'rgba(255,255,255,0.12)',
+      border: '1px solid rgba(255,255,255,0.25)',
       color: 'var(--blue-l)',
       borderRadius: 8,
       padding: '7px 10px',
@@ -596,8 +581,8 @@ export default function Debts() {
       cursor: 'pointer',
     },
     dangerMiniBtn: {
-      background: 'rgba(240,106,106,0.10)',
-      border: '1px solid rgba(240,106,106,0.25)',
+      background: 'rgba(244,124,124,0.10)',
+      border: '1px solid rgba(244,124,124,0.25)',
       color: 'var(--red)',
       borderRadius: 8,
       padding: '7px 10px',
@@ -612,7 +597,7 @@ export default function Debts() {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: 12,
       fontWeight: 800,
       flexShrink: 0,
@@ -645,12 +630,12 @@ export default function Debts() {
       alignItems: isMobile ? 'flex-start' : 'center',
       gap: 12,
       padding: '12px 0',
-      borderBottom: '1px solid rgba(91,139,245,0.07)',
+      borderBottom: '1px solid rgba(255,255,255,0.07)',
       flexDirection: isMobile ? 'column' : 'row',
     },
     rowColumn: {
       padding: '12px 0',
-      borderBottom: '1px solid rgba(91,139,245,0.07)',
+      borderBottom: '1px solid rgba(255,255,255,0.07)',
     },
     progressRowHeader: {
       display: 'flex',
@@ -684,7 +669,7 @@ export default function Debts() {
       width: 42,
       height: 42,
       borderRadius: 12,
-      background: 'rgba(46,99,232,0.15)',
+      background: 'rgba(53,99,233,0.15)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -692,14 +677,14 @@ export default function Debts() {
       flexShrink: 0,
     },
     aiCard: {
-      background: 'linear-gradient(135deg, rgba(46,99,232,0.1), rgba(74,240,196,0.05))',
-      border: '1px solid rgba(46,99,232,0.2)',
+      background: 'linear-gradient(135deg, rgba(53,99,233,0.1), rgba(62,207,142,0.05))',
+      border: '1px solid rgba(53,99,233,0.2)',
       borderRadius: 16,
       padding: isMobile ? 16 : 20,
     },
     paidCard: {
-      background: 'rgba(74,240,196,0.06)',
-      border: '1px solid rgba(74,240,196,0.14)',
+      background: 'rgba(62,207,142,0.06)',
+      border: '1px solid rgba(62,207,142,0.14)',
       borderRadius: 12,
       padding: 14,
       marginBottom: 10,
@@ -746,8 +731,8 @@ export default function Debts() {
       {(error || success) && (
         <div style={{
           ...styles.toast,
-          background: success ? 'rgba(74,240,196,0.10)' : 'rgba(240,106,106,0.10)',
-          border: success ? '1px solid rgba(74,240,196,0.25)' : '1px solid rgba(240,106,106,0.25)',
+          background: success ? 'rgba(62,207,142,0.10)' : 'rgba(244,124,124,0.10)',
+          border: success ? '1px solid rgba(62,207,142,0.25)' : '1px solid rgba(244,124,124,0.25)',
           color: success ? 'var(--accent)' : 'var(--red)',
         }}>
           {success || error}
@@ -756,8 +741,8 @@ export default function Debts() {
 
       <div style={styles.debtModeCard}>
         <div>
-          <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 16, fontWeight: 800, marginBottom: 4 }}>
-            {debtMode ? '🚨 Modo sair da dívida ativo' : '💡 Modo sair da dívida'}
+          <div style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 800, marginBottom: 4 }}>
+            {debtMode ? 'Modo sair da dívida ativo' : 'Modo sair da dívida'}
           </div>
           <div style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.5 }}>
             {debtMode
@@ -777,33 +762,28 @@ export default function Debts() {
             label: 'Total em dívidas',
             value: `R$ ${money(totalLeft)}`,
             color: 'var(--red)',
-            icon: '💸',
             sub: `de R$ ${money(totalDebt)} ativas`,
           },
           {
             label: 'Já quitado',
             value: `R$ ${money(paidTotalDebt)}`,
             color: 'var(--accent)',
-            icon: '✅',
             sub: `${paidDebts.length} dívida(s) quitada(s)`,
           },
           {
             label: 'Previsão liberdade',
             value: activeDebts.length ? `${monthsToFree} meses` : '—',
             color: 'var(--accent2)',
-            icon: '🗓️',
             sub: debtMode ? 'modo acelerado ativo' : 'com orçamento extra',
           },
           {
             label: 'Mínimo mensal',
             value: `R$ ${money(totalMin)}`,
             color: 'var(--blue-l)',
-            icon: '💳',
             sub: 'pagamento mínimo total',
           },
         ].map(s => (
           <div key={s.label} style={styles.kpiCard}>
-            <div style={{ fontSize: 20, marginBottom: 8, opacity: 0.6 }}>{s.icon}</div>
             <div style={styles.kpiLabel}>{s.label}</div>
             <div style={{ ...styles.kpiValue, color: s.color }}>
               {s.value}
@@ -815,13 +795,13 @@ export default function Debts() {
 
       <div style={{ ...styles.card, marginBottom: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10, gap: 10 }}>
-          <span style={{ fontFamily: 'Syne, sans-serif', fontSize: 15, fontWeight: 700 }}>
+          <span style={{ fontFamily: 'var(--font-title)', fontSize: 15, fontWeight: 700 }}>
             Progresso geral de quitação
           </span>
           <span style={{ fontSize: 14, color: 'var(--accent)', fontWeight: 700 }}>{totalPct}%</span>
         </div>
 
-        <div style={{ height: 10, background: 'rgba(91,139,245,0.1)', borderRadius: 5, overflow: 'hidden' }}>
+        <div style={{ height: 10, background: 'rgba(255,255,255,0.1)', borderRadius: 5, overflow: 'hidden' }}>
           <div style={{
             height: '100%',
             width: `${totalPct}%`,
@@ -856,23 +836,22 @@ export default function Debts() {
 
       {activeDebts.length === 0 && (
         <div style={styles.empty}>
-          <div style={{ fontSize: 38, marginBottom: 12 }}>💸</div>
-          <h3 style={{ fontFamily: 'Syne, sans-serif', marginBottom: 8 }}>
+          <h3 style={{ fontFamily: 'var(--font-title)', marginBottom: 8 }}>
             Nenhuma dívida ativa
           </h3>
           <p style={{ color: 'var(--muted)', fontSize: 14, maxWidth: 520, margin: '0 auto 20px', lineHeight: 1.6 }}>
-            Cadastre uma nova dívida para o Moneto montar uma estratégia de quitação, simular cenários e acompanhar teu progresso.
+            Cadastre uma nova dívida para o Moneto montar uma estratégia de quitação, simular cenários e acompanhar seu progresso.
           </p>
           <button style={styles.primaryBtn} onClick={() => setShowAdd(true)}>
-            ➕ Adicionar dívida
+            Adicionar dívida
           </button>
         </div>
       )}
 
       {showAdd && (
         <div style={{ ...styles.card, marginBottom: 20, background: 'var(--bg3)' }}>
-          <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 16, fontWeight: 700, marginBottom: 14 }}>
-            ➕ Nova dívida
+          <div style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 700, marginBottom: 14 }}>
+            Nova dívida
           </div>
 
           <div style={styles.addGrid}>
@@ -897,7 +876,7 @@ export default function Debts() {
         <div style={styles.planGrid}>
           <div>
             <div style={styles.card}>
-              <div style={styles.sectionTitle}>🧠 Escolhe a estratégia</div>
+              <div style={styles.sectionTitle}>Escolha a estratégia</div>
 
               {strategies.map(s => (
                 <div
@@ -905,12 +884,11 @@ export default function Debts() {
                   style={{
                     ...styles.stratCard,
                     border: `1px solid ${strategy === s.id ? 'var(--blue)' : 'var(--border)'}`,
-                    background: strategy === s.id ? 'rgba(46,99,232,0.1)' : 'var(--bg3)',
+                    background: strategy === s.id ? 'rgba(53,99,233,0.1)' : 'var(--bg3)',
                   }}
                   onClick={() => setStrategy(s.id)}
                 >
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                    <div style={styles.stratIcon}>{s.icon}</div>
 
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
@@ -950,9 +928,9 @@ export default function Debts() {
             </div>
 
             <div style={{ ...styles.card, marginTop: 16 }}>
-              <div style={styles.sectionTitle}>💰 Orçamento extra mensal</div>
+              <div style={styles.sectionTitle}>Orçamento extra mensal</div>
               <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 12 }}>
-                Quanto podes pagar além do mínimo por mês?
+                Quanto você pode pagar além do mínimo por mês?
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
@@ -962,7 +940,7 @@ export default function Debts() {
 
               <div style={styles.projection}>
                 <div style={{ fontSize: 13, color: debtMode ? 'var(--red)' : 'var(--accent)', fontWeight: 600, marginBottom: 6 }}>
-                  🎯 Projeção com R$ {money(effectiveExtra)}/mês extra:
+                  Projeção com R$ {money(effectiveExtra)}/mês extra:
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.7 }}>
                   Ficarás livre das dívidas em <strong style={{ color: 'var(--white)' }}>{monthsToFree} meses</strong><br />
@@ -975,9 +953,9 @@ export default function Debts() {
 
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: isMobile ? 'stretch' : 'center', marginBottom: 12, gap: 10, flexDirection: isMobile ? 'column' : 'row' }}>
-              <div style={styles.sectionTitle}>📋 Ordem de pagamento</div>
+              <div style={styles.sectionTitle}>Ordem de pagamento</div>
               <button style={styles.smallPrimaryBtn} onClick={() => setShowAdd(v => !v)}>
-                ➕ Adicionar
+                Adicionar
               </button>
             </div>
 
@@ -991,7 +969,7 @@ export default function Debts() {
                   style={{
                     ...styles.card,
                     borderLeft: `3px solid ${debtMode ? 'var(--red)' : d.color}`,
-                    background: debtMode ? 'rgba(240,106,106,0.04)' : 'var(--card)',
+                    background: debtMode ? 'rgba(244,124,124,0.04)' : 'var(--card)',
                     marginBottom: 10,
                   }}
                 >
@@ -1006,14 +984,14 @@ export default function Debts() {
                     </div>
 
                     <div style={styles.debtRight}>
-                      <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 16, fontWeight: 800, color: debtMode ? 'var(--red)' : d.color }}>
+                      <div style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 800, color: debtMode ? 'var(--red)' : d.color }}>
                         R$ {money(remaining)}
                       </div>
                       <div style={{ fontSize: 11, color: 'var(--muted)' }}>Mín: R$ {money(d.minPayment)}</div>
                     </div>
                   </div>
 
-                  <div style={{ height: 6, background: 'rgba(91,139,245,0.1)', borderRadius: 3, overflow: 'hidden' }}>
+                  <div style={{ height: 6, background: 'rgba(255,255,255,0.1)', borderRadius: 3, overflow: 'hidden' }}>
                     <div style={{ height: '100%', width: `${pct}%`, background: debtMode ? 'var(--red)' : d.color, borderRadius: 3 }} />
                   </div>
 
@@ -1025,8 +1003,8 @@ export default function Debts() {
                   {(i === 0 || debtMode) && (
                     <div style={{ marginTop: 8, fontSize: 11, color: debtMode ? 'var(--red)' : 'var(--accent)', fontWeight: 700 }}>
                       {debtMode
-                        ? '🚨 FOCO TOTAL — prioridade no modo sair da dívida'
-                        : `⚡ Foco aqui primeiro — estratégia ${strategies.find(s => s.id === strategy)?.title}`}
+                        ? 'FOCO TOTAL — prioridade no modo sair da dívida'
+                        : `Foco aqui primeiro — estratégia ${strategies.find(s => s.id === strategy)?.title}`}
                     </div>
                   )}
 
@@ -1045,7 +1023,7 @@ export default function Debts() {
 
       {paidDebts.length > 0 && (
         <div style={{ ...styles.card, marginTop: 20 }}>
-          <div style={styles.sectionTitle}>✅ Dívidas quitadas</div>
+          <div style={styles.sectionTitle}>Dívidas quitadas</div>
 
           {paidDebts.map(d => (
             <div key={d.id} style={{
@@ -1060,7 +1038,7 @@ export default function Debts() {
               </div>
 
               <div style={{ textAlign: isMobile ? 'left' : 'right' }}>
-                <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 15, fontWeight: 800, color: 'var(--accent)' }}>
+                <div style={{ fontFamily: 'var(--font-title)', fontSize: 15, fontWeight: 800, color: 'var(--accent)' }}>
                   R$ {money(d.total)}
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--accent)' }}>
@@ -1083,7 +1061,7 @@ export default function Debts() {
       {activeDebts.length > 0 && activeTab === 'simular' && (
         <div style={styles.planGrid}>
           <div style={styles.card}>
-            <div style={styles.sectionTitle}>🔢 Simula diferentes cenários</div>
+            <div style={styles.sectionTitle}>Simula diferentes cenários</div>
 
             {[300, 500, 700, 1000, 1500].map(budget => {
               const adjustedBudget = debtMode ? budget * 1.5 : budget
@@ -1102,7 +1080,7 @@ export default function Debts() {
                   </div>
 
                   <div style={{ textAlign: isMobile ? 'left' : 'right' }}>
-                    <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 16, fontWeight: 700, color: debtMode ? 'var(--red)' : 'var(--accent)' }}>{months} meses</div>
+                    <div style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 700, color: debtMode ? 'var(--red)' : 'var(--accent)' }}>{months} meses</div>
                     <div style={{ fontSize: 12, color: 'var(--muted)' }}>Poupa R$ {money(saved)} em juros</div>
                   </div>
                 </div>
@@ -1111,7 +1089,7 @@ export default function Debts() {
           </div>
 
           <div style={styles.card}>
-            <div style={styles.sectionTitle}>📊 Impacto das taxas de juros</div>
+            <div style={styles.sectionTitle}>Impacto das taxas de juros</div>
             <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 14, lineHeight: 1.6 }}>
               Se renegociares as taxas, o impacto pode ser enorme:
             </p>
@@ -1128,7 +1106,7 @@ export default function Debts() {
                     <span style={{ color: 'var(--accent)' }}>Negociado: {newRate.toFixed(1)}% a.m.</span>
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--accent)', marginTop: 4 }}>
-                    💰 Economia anual estimada: R$ {money(saving)}
+                    Economia anual estimada: R$ {money(saving)}
                   </div>
                 </div>
               )
@@ -1142,9 +1120,8 @@ export default function Debts() {
           <div style={styles.tipsGrid}>
             {tips.map(t => (
               <div key={t.title} style={styles.tipCard}>
-                <div style={styles.tipIcon}>{t.icon}</div>
                 <div>
-                  <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 14, fontWeight: 700, marginBottom: 6 }}>{t.title}</div>
+                  <div style={{ fontFamily: 'var(--font-title)', fontSize: 14, fontWeight: 700, marginBottom: 6 }}>{t.title}</div>
                   <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.6, margin: 0 }}>{t.body}</p>
                 </div>
               </div>
@@ -1152,9 +1129,9 @@ export default function Debts() {
           </div>
 
           <div style={styles.aiCard}>
-            <div style={styles.sectionTitle}>🤖 Análise personalizada da IA</div>
+            <div style={styles.sectionTitle}>Análise das suas dívidas</div>
             <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>
-              Com base nas tuas dívidas atuais, o Moneto recomenda o método{' '}
+              Com base nas suas dívidas atuais, o Moneto recomenda o método{' '}
               <strong style={{ color: 'var(--white)' }}>
                 {strategies.find(s => s.id === strategy)?.title}
               </strong>.
@@ -1168,7 +1145,7 @@ export default function Debts() {
 
       {activeDebts.length > 0 && activeTab === 'historico' && (
         <div style={styles.card}>
-          <div style={styles.sectionTitle}>📈 Progresso atual</div>
+          <div style={styles.sectionTitle}>Progresso atual</div>
 
           {activeDebts.map(d => {
             const pct = d.total ? Math.round((d.paid / d.total) * 100) : 0
@@ -1183,7 +1160,7 @@ export default function Debts() {
                   </div>
                 </div>
 
-                <div style={{ height: 7, background: 'rgba(91,139,245,0.1)', borderRadius: 4, overflow: 'hidden' }}>
+                <div style={{ height: 7, background: 'rgba(255,255,255,0.1)', borderRadius: 4, overflow: 'hidden' }}>
                   <div style={{ height: '100%', width: `${pct}%`, background: debtMode ? 'linear-gradient(90deg, var(--red), var(--accent2))' : 'linear-gradient(90deg, var(--blue), var(--accent))', borderRadius: 4 }} />
                 </div>
 
@@ -1197,7 +1174,7 @@ export default function Debts() {
       {paymentModal && (
         <div style={styles.modalOverlay}>
           <div style={styles.modal}>
-            <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 18, fontWeight: 800, marginBottom: 8 }}>
+            <div style={{ fontFamily: 'var(--font-title)', fontSize: 18, fontWeight: 800, marginBottom: 8 }}>
               Registrar pagamento
             </div>
             <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 16 }}>

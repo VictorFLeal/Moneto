@@ -1,14 +1,20 @@
 # Moneto
 
+[![CI](https://github.com/VictorFLeal/Moneto/actions/workflows/ci.yml/badge.svg)](https://github.com/VictorFLeal/Moneto/actions/workflows/ci.yml)
+
 Sistema full stack de gestão financeira pessoal, com API REST em Java e Spring Boot e interface em React.
 
 O projeto nasceu de uma necessidade real: organizar as finanças do dia a dia de um jeito simples, visual e fácil de manter.
 
 ## Telas
 
-<img alt="Tela do Moneto 1" src="https://github.com/user-attachments/assets/b8aeddef-43af-458c-b291-b727ff8cea9a" />
-<img alt="Tela do Moneto 2" src="https://github.com/user-attachments/assets/347fdc63-619f-400d-a358-0c47bdd2f299" />
-<img alt="Tela do Moneto 3" src="https://github.com/user-attachments/assets/cc7eccda-d873-454c-a95d-2b5363e4f3aa" />
+![Tela inicial com saldo, avisos, transações e orçamento](docs/images/inicio.png)
+
+| Transações | Celular |
+|---|---|
+| ![Lista de transações com filtros](docs/images/transacoes.png) | ![Tela inicial no celular](docs/images/celular.png) |
+
+Os dados das imagens são fictícios.
 
 ## Funcionalidades
 
@@ -21,15 +27,19 @@ O projeto nasceu de uma necessidade real: organizar as finanças do dia a dia de
 - Módulo Business para lançamentos de negócios
 - Recursos liberados por plano
 
-**Em desenvolvimento:** lançamento de transações por WhatsApp com IA e envio do código de verificação de telefone.
+- Avisos de orçamento, saldo do mês e metas perto do prazo
+- Lançamento por mensagem de WhatsApp, com OpenAI quando a frase é mais complexa
+
+**Situação da integração com WhatsApp:** o código está pronto, mas depende de uma conta da Meta configurada e de um modelo de mensagem aprovado. Os planos são demonstrativos: não há cobrança.
 
 ## Tecnologias
 
 | Parte | Tecnologias |
 |---|---|
 | Back-end | Java 17, Spring Boot 3, Spring Security, Spring Data JPA, Hibernate, Maven |
-| Front-end | React, Vite, React Router, Axios, Recharts |
+| Front-end | React, Vite, React Router, Axios, Lucide |
 | Banco de dados | PostgreSQL |
+| Testes | JUnit 5, Mockito, MockMvc, H2 |
 | Integrações | WhatsApp Cloud API, OpenAI API |
 
 ## Arquitetura
@@ -58,10 +68,14 @@ Moneto/
 
 ## Segurança
 
-- Senhas com BCrypt
-- Autenticação com JWT (access e refresh token)
-- Bloqueio temporário da conta após 5 tentativas de login
-- Limite de requisições nas rotas de autenticação
+- Senhas com BCrypt e bloqueio da conta após 5 erros
+- Access token de 15 minutos e refresh token de 7 dias, invalidados ao trocar a senha
+- Toda consulta filtra pelo dono, então um usuário não alcança dados de outro
+- Limite de requisições por IP nas rotas de autenticação
+- Webhook do WhatsApp com assinatura HMAC conferida
+- Validação dos dados na entrada e erros sem detalhes internos
+
+Como cada parte funciona e o motivo das escolhas: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
 ## Como rodar
 
@@ -83,10 +97,22 @@ Defina as variáveis de ambiente no terminal ou no IntelliJ (Run > Edit Configur
 | `SPRING_DATASOURCE_USERNAME` | `moneto` |
 | `SPRING_DATASOURCE_PASSWORD` | `moneto` |
 | `JWT_SECRET` | um texto aleatório com pelo menos 32 caracteres |
-| `OPENAI_API_KEY` | opcional |
-| `WHATSAPP_ACCESS_TOKEN` | opcional |
-| `WHATSAPP_PHONE_NUMBER_ID` | opcional |
-| `WHATSAPP_VERIFY_TOKEN` | opcional |
+| `WHATSAPP_DEV_MODE` | `true` (mostra o código de verificação no console) |
+
+<details>
+<summary>Variáveis para produção e integrações</summary>
+
+| Variável | Uso |
+|---|---|
+| `CORS_ALLOWED_ORIGINS` | endereços do front-end, separados por vírgula |
+| `FORWARD_HEADERS_STRATEGY` | `native` quando a API está atrás de um proxy (Railway, Render) |
+| `PLANS_SELF_SERVICE` | `false` impede o usuário de trocar de plano sozinho |
+| `OPENAI_API_KEY` | chave da OpenAI |
+| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | envio de mensagens |
+| `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | recebimento pelo webhook |
+| `WHATSAPP_VERIFICATION_TEMPLATE` | modelo de autenticação aprovado na Meta |
+
+</details>
 
 ```bash
 cd backend
@@ -104,6 +130,15 @@ npm run dev
 ```
 
 O app abre em `http://localhost:5173`. Para usar outra API, defina `VITE_API_URL`.
+
+## Testes
+
+```bash
+cd backend
+mvn verify
+```
+
+Os testes sobem a API com um banco em memória. O GitHub Actions roda os testes, o lint e o build a cada envio.
 
 ## Autor
 

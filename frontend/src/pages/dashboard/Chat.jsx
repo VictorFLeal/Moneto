@@ -1,12 +1,14 @@
 import { useState, useRef, useEffect } from 'react'
+import { Send } from 'lucide-react'
+import { inPeriod } from '../../utils/finance'
 import api, { getTransactions } from '../../services/api'
 
 const suggestions = [
-  '📊 Resumo do mês',
-  '💸 Onde gastei mais?',
-  '🎯 Estou no orçamento?',
-  '📈 Como economizar mais?',
-  '🔮 Previsão do mês',
+  'Resumo do mês',
+  'Onde gastei mais?',
+  'Estou no orçamento?',
+  'Como economizar mais?',
+  'Previsão do mês',
 ]
 
 function getNow() {
@@ -18,7 +20,7 @@ export default function Chat() {
     {
       id: 1,
       role: 'bot',
-      text: 'Olá, Victor! Sou o teu assistente financeiro com IA.\n\nPodes me perguntar qualquer coisa sobre as tuas finanças, lançar gastos ou pedir relatórios.\n\nComo posso te ajudar hoje?',
+      text: 'Olá! Sou o seu assistente financeiro.\n\nVocê pode me perguntar qualquer coisa sobre suas finanças.\n\nComo posso ajudar hoje?',
       time: getNow(),
     }
   ])
@@ -38,7 +40,7 @@ export default function Chat() {
         ])
 
         setSettings(settingsRes.data)
-        setTransactions(txRes.data || [])
+        setTransactions(inPeriod(txRes.data || [], 'month'))
       } catch (err) {
         console.error('Erro ao carregar dados da IA:', err)
       }
@@ -104,7 +106,7 @@ export default function Chat() {
 
     if (m.includes('orçamento') || m.includes('orcamento')) {
       const linhas = Object.entries(orcamentos)
-        .filter(([_, limite]) => Number(limite) > 0)
+        .filter(([, limite]) => Number(limite) > 0)
         .map(([categoria, limite]) => {
           const gasto = despesas
             .filter(t => t.categoria === categoria)
@@ -123,10 +125,10 @@ export default function Chat() {
         })
 
       if (linhas.length === 0) {
-        return 'Ainda não encontrei orçamentos cadastrados. Vai em Configurações > Orçamento e define os limites por categoria.'
+        return 'Ainda não encontrei orçamentos cadastrados. Vá em Configurações > Orçamento e defina os limites por categoria.'
       }
 
-      return `Analisei teus orçamentos atuais:\n\n${linhas.join('\n')}`
+      return `Analisei seus orçamentos atuais:\n\n${linhas.join('\n')}`
     }
 
     if (m.includes('economizar')) {
@@ -145,7 +147,7 @@ export default function Chat() {
       const [categoria, valor] = ranking[0]
       const economia = valor * 0.2
 
-      return `Com base nos teus gastos reais, tua maior categoria de despesa é ${categoria}, com ${formatMoney(valor)}.\n\nSe você reduzir 20% nessa categoria, pode economizar aproximadamente ${formatMoney(economia)}.`
+      return `Com base nos seus gastos, sua maior categoria de despesa é ${categoria}, com ${formatMoney(valor)}.\n\nSe você reduzir 20% nessa categoria, pode economizar aproximadamente ${formatMoney(economia)}.`
     }
 
     if (m.includes('previsão') || m.includes('previsao')) {
@@ -153,10 +155,10 @@ export default function Chat() {
     }
 
     if (m.includes('gastei') || m.includes('paguei') || m.includes('comprei')) {
-      return 'Ainda não estou lançando gastos automaticamente pelo chat. Por enquanto, registra pela tela de transações ou pelo fluxo do WhatsApp.'
+      return 'Ainda não estou lançando gastos automaticamente pelo chat. Por enquanto, registre pela tela de transações ou pelo fluxo do WhatsApp.'
     }
 
-    return 'Agora estou usando teus dados reais. Você pode perguntar sobre resumo do mês, onde gastou mais, orçamento, economia ou previsão.'
+    return 'Você pode perguntar sobre resumo do mês, onde gastou mais, orçamento, economia ou previsão.'
   }
 
   function send(text) {
@@ -176,7 +178,7 @@ export default function Chat() {
         text: getBotReply(msg),
         time: getNow()
       }])
-    }, 1400)
+    }, 400)
   }
 
   function handleKey(e) {
@@ -191,19 +193,19 @@ export default function Chat() {
 
       {/* Bot header */}
       <div style={styles.botHeader}>
-        <div style={styles.botAvatar}>🤖</div>
+        <div style={styles.botAvatar}>M</div>
         <div>
-          <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 15, fontWeight: 700 }}>
-            Moneto IA
+          <div style={{ fontFamily: 'var(--font-title)', fontSize: 15, fontWeight: 700 }}>
+            Assistente Moneto
           </div>
           <div style={{ fontSize: 12, color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: 5 }}>
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)', display: 'inline-block' }} />
-            Online agora
+            Responde com base nas suas transações do mês
           </div>
         </div>
         <div style={styles.waBadge}>
-          <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#25d366', display: 'inline-block' }} />
-          WhatsApp conectado
+          <span style={{ width: 7, height: 7, borderRadius: '50%', background: settings?.telefoneVerificado ? 'var(--accent)' : 'var(--accent2)', display: 'inline-block' }} />
+          {settings?.telefoneVerificado ? 'WhatsApp verificado' : 'WhatsApp não verificado'}
         </div>
       </div>
 
@@ -214,7 +216,7 @@ export default function Chat() {
             <div
               key={s}
               style={styles.sug}
-              onClick={() => send(s.replace(/^\S+\s/, '').toLowerCase())}
+              onClick={() => send(s)}
             >
               {s}
             </div>
@@ -237,14 +239,14 @@ export default function Chat() {
             }}
           >
             <div style={m.role === 'bot' ? styles.av : styles.avUser}>
-              {m.role === 'bot' ? 'M' : 'V'}
+              {m.role === 'bot' ? 'M' : 'Eu'}
             </div>
             <div>
               <div style={{
                 fontSize: 11, color: 'var(--muted)', marginBottom: 4,
                 textAlign: m.role === 'user' ? 'right' : 'left'
               }}>
-                {m.role === 'bot' ? 'Moneto IA' : 'Você'} · {m.time}
+                {m.role === 'bot' ? 'Assistente Moneto' : 'Você'} · {m.time}
               </div>
               <div style={{
                 ...styles.bubble,
@@ -284,13 +286,13 @@ export default function Chat() {
       <div style={styles.inputWrap}>
         <textarea
           style={styles.input}
-          placeholder="Ex: Gastei R$45 no mercado hoje… ou Qual meu saldo?"
+          placeholder="Pergunte: onde gastei mais?"
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={handleKey}
           rows={1}
         />
-        <button style={styles.sendBtn} onClick={() => send()}>➤</button>
+        <button style={styles.sendBtn} onClick={() => send()} aria-label="Enviar"><Send size={18} /></button>
       </div>
 
       <style>{`
@@ -341,7 +343,7 @@ const styles = {
   },
   avUser: {
     width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
-    background: 'rgba(74,240,196,0.15)', color: 'var(--accent)',
+    background: 'rgba(62,207,142,0.15)', color: 'var(--accent)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     fontSize: 13, fontWeight: 700,
   },
@@ -354,7 +356,7 @@ const styles = {
     borderBottomLeftRadius: 4,
   },
   bubbleUser: {
-    background: 'rgba(46,99,232,0.25)', border: '1px solid rgba(46,99,232,0.3)',
+    background: 'rgba(53,99,233,0.25)', border: '1px solid rgba(53,99,233,0.3)',
     borderBottomRightRadius: 4, color: 'var(--white)',
   },
   inputWrap: {

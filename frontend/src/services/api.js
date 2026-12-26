@@ -1,73 +1,75 @@
 import axios from 'axios'
+import { clearSession, getRefreshToken, getToken, saveSession } from '../utils/session'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
 
-const api = axios.create({
-  baseURL: API_URL,
-})
+const api = axios.create({ baseURL: API_URL, timeout: 20000 })
 
-// ========================
-// INTERCEPTOR REQUEST
-// ========================
+// Coloca o token em toda requisição, para as telas não precisarem se preocupar com isso.
 api.interceptors.request.use(config => {
-  const token = localStorage.getItem('moneto_token')
-
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-
+  const token = getToken()
+  if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
-// ========================
-// INTERCEPTOR RESPONSE
-// ========================
+let refreshing = null
+
+// Várias telas podem receber 401 juntas. Guardar a promessa faz todas usarem a mesma renovação.
+function refreshSession() {
+  refreshing ??= axios
+    .post(`${API_URL}/auth/refresh`, null, { headers: { Authorization: `Bearer ${getRefreshToken()}` } })
+    .then(res => saveSession(res.data))
+    .finally(() => { refreshing = null })
+  return refreshing
+}
+
+// O access token vence em 15 minutos. Ao receber 401, renova e repete o pedido uma única vez.
 api.interceptors.response.use(
   response => response,
-  error => {
-    if (error.response?.status === 401 || error.response?.status === 403) {
-      localStorage.removeItem('moneto_token')
-      localStorage.removeItem('moneto_user')
-      localStorage.removeItem('moneto_refresh')
-      window.location.href = '/login'
+  async error => {
+    const { config, response } = error
+    const isAuthRoute = config?.url?.startsWith('/auth/')
+
+    if (response?.status !== 401 || isAuthRoute || config.retried) throw error
+
+    try {
+      if (!getRefreshToken()) throw error
+      await refreshSession()
+    } catch (refreshError) {
+      // Sem internet não é motivo para deslogar; só sai quando a API recusa o token.
+      if (refreshError.response) {
+        clearSession()
+        window.location.assign('/login')
+      }
+      throw error
     }
 
-    return Promise.reject(error)
+    return api({ ...config, retried: true })
   }
 )
 
-// ========================
-// AUTH
-// ========================
+// Auth
 export const login = data => api.post('/auth/login', data)
 export const register = data => api.post('/auth/register', data)
 export const verifyPhone = data => api.post('/auth/verify-phone', data)
 export const resendCode = telefone =>
   api.post('/auth/resend-code', { telefone })
 
-// ========================
-// PLANOS
-// ========================
+// Planos
 export const getPlans = () => api.get('/plans')
 
-// ========================
-// SETTINGS
-// ========================
+// Settings
 export const getSettings = () => api.get('/settings')
 export const updateSettings = data => api.put('/settings', data)
 
-// ========================
-// TRANSAÇÕES
-// ========================
+// Transações
 export const getTransactions = () => api.get('/transactions')
 export const createTransaction = data => api.post('/transactions', data)
 export const updateTransaction = (id, data) => api.put(`/transactions/${id}`, data)
 export const deleteTransaction = id => api.delete(`/transactions/${id}`)
 export const getSummary = () => api.get('/transactions/summary')
 
-// ========================
-// METAS
-// ========================
+// Metas
 export const getGoals = () => api.get('/goals')
 export const createGoal = data => api.post('/goals', data)
 export const updateGoal = (id, data) => api.put(`/goals/${id}`, data)
@@ -75,31 +77,23 @@ export const deleteGoal = id => api.delete(`/goals/${id}`)
 export const addGoalValue = (id, valor) =>
   api.post(`/goals/${id}/add-value`, { valor })
 
-// ========================
-// BUSINESS
-// ========================
+// Business
 export const getBusinessEntries = () => api.get('/business/entries')
 export const createBusinessEntry = data => api.post('/business/entries', data)
 export const updateBusinessEntry = (id, data) => api.put(`/business/entries/${id}`, data)
 export const deleteBusinessEntry = id => api.delete(`/business/entries/${id}`)
 export const getBusinessSummary = () => api.get('/business/summary')
 
-// ========================
-// DÍVIDAS
-// ========================
+// Dívidas
 export const getDebts = () => api.get('/debts')
 export const createDebt = data => api.post('/debts', data)
 export const updateDebt = (id, data) => api.put(`/debts/${id}`, data)
 export const deleteDebt = id => api.delete(`/debts/${id}`)
 
-// ========================
-// DASHBOARD
-// ========================
+// Dashboard
 export const getDashboardSummary = () => api.get('/dashboard/summary')
 
-// ========================
-// RESERVAS (COFRINHO)
-// ========================
+// Reservas (cofrinho)
 export const getReserves = () => api.get('/reserves')
 export const createReserve = data => api.post('/reserves', data)
 export const updateReserve = (id, data) => api.put(`/reserves/${id}`, data)
@@ -107,9 +101,7 @@ export const deleteReserve = id => api.delete(`/reserves/${id}`)
 export const depositReserve = (id, valor) => api.post(`/reserves/${id}/deposit?valor=${valor}`)
 export const withdrawReserve = (id, valor) => api.post(`/reserves/${id}/withdraw?valor=${valor}`)
 
-// ========================
-// ORÇAMENTOS
-// ========================
+// Orçamentos
 export const getBudgets = () => api.get('/budgets')
 export const createBudget = data => api.post('/budgets', data)
 export const updateBudget = (id, data) => api.put(`/budgets/${id}`, data)

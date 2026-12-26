@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react'
+import { ArrowDownLeft, ArrowUpRight, Landmark } from 'lucide-react'
+import useIsMobile from '../../hooks/useIsMobile'
+import { confirmDialog } from '../../components/ui/feedback'
 import {
   getBusinessEntries,
   createBusinessEntry,
@@ -8,13 +11,13 @@ import {
 } from '../../services/api'
 
 const tabs = [
-  { id: 'overview', label: 'Visão Geral', icon: '📊', desc: 'KPIs principais e receitas vs despesas da empresa' },
-  { id: 'cashflow', label: 'Fluxo de Caixa', icon: '💸', desc: 'Entradas e saídas por período' },
-  { id: 'payables', label: 'Contas', icon: '🧾', desc: 'Contas a pagar e receber com status' },
-  { id: 'dre', label: 'DRE', icon: '📈', desc: 'Demonstrativo de resultado simplificado da empresa' },
-  { id: 'distribution', label: 'Distribuição', icon: '🎯', desc: 'Sugestão de distribuição do lucro' },
-  { id: 'taxes', label: 'Impostos', icon: '🏛️', desc: 'Obrigações fiscais cadastradas' },
-  { id: 'ai', label: 'IA Empresarial', icon: '🤖', desc: 'Insights com base nos dados cadastrados' },
+  { id: 'overview', label: 'Visão Geral', desc: 'KPIs principais e receitas vs despesas da empresa' },
+  { id: 'cashflow', label: 'Fluxo de Caixa', desc: 'Entradas e saídas por período' },
+  { id: 'payables', label: 'Contas', desc: 'Contas a pagar e receber com status' },
+  { id: 'dre', label: 'DRE', desc: 'Demonstrativo de resultado simplificado da empresa' },
+  { id: 'distribution', label: 'Distribuição', desc: 'Sugestão de distribuição do lucro' },
+  { id: 'taxes', label: 'Impostos', desc: 'Obrigações fiscais cadastradas' },
+  { id: 'ai', label: 'Resumo', desc: 'Insights com base nos dados cadastrados' },
 ]
 
 function money(value) {
@@ -58,7 +61,7 @@ export default function Business() {
   const [showAdd, setShowAdd] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768)
+  const isMobile = useIsMobile()
 
   const [form, setForm] = useState({
     descricao: '',
@@ -69,15 +72,6 @@ export default function Business() {
     vencimento: '',
     status: 'pendente',
   })
-
-  useEffect(() => {
-    function handleResize() {
-      setIsMobile(window.innerWidth <= 768)
-    }
-
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
 
   const current = tabs.find(t => t.id === activeTab)
 
@@ -123,7 +117,7 @@ export default function Business() {
 
   async function saveEntry() {
     if (!form.descricao || !form.valor) {
-      showErrorMsg('Preenche descrição e valor.')
+      showErrorMsg('Preencha descrição e valor.')
       return
     }
 
@@ -186,7 +180,7 @@ export default function Business() {
   }
 
   async function removeEntry(entry) {
-    const ok = window.confirm(`Excluir "${entry.descricao}"?`)
+    const ok = await confirmDialog(`Excluir "${entry.descricao}"?`)
     if (!ok) return
 
     try {
@@ -206,27 +200,24 @@ export default function Business() {
     {
       label: 'Receita do mês',
       value: `R$ ${money(summary.receitas)}`,
-      icon: '💰',
       color: 'var(--accent)',
-      glow: 'rgba(74,240,196,0.2)',
+      glow: 'rgba(62,207,142,0.2)',
       change: `${receitas.length} receita(s)`,
       up: true,
     },
     {
       label: 'Despesas totais',
       value: `R$ ${money(summary.despesas)}`,
-      icon: '📤',
       color: 'var(--red)',
-      glow: 'rgba(240,106,106,0.2)',
+      glow: 'rgba(244,124,124,0.2)',
       change: `${despesas.length + impostos.length} saída(s)`,
       up: false,
     },
     {
       label: 'Lucro líquido',
       value: `R$ ${money(summary.lucro)}`,
-      icon: '💎',
       color: Number(summary.lucro || 0) >= 0 ? 'var(--accent)' : 'var(--red)',
-      glow: 'rgba(74,240,196,0.2)',
+      glow: 'rgba(62,207,142,0.2)',
       change: Number(summary.receitas || 0) > 0
         ? `Margem: ${Math.round((Number(summary.lucro || 0) / Number(summary.receitas || 1)) * 100)}%`
         : 'Sem receita',
@@ -235,20 +226,19 @@ export default function Business() {
     {
       label: 'Caixa atual',
       value: `R$ ${money(summary.caixa)}`,
-      icon: '🏦',
       color: 'var(--blue-l)',
-      glow: 'rgba(91,139,245,0.2)',
+      glow: 'rgba(255,255,255,0.2)',
       change: Number(summary.caixa || 0) >= 0 ? 'Positivo' : 'Negativo',
       up: Number(summary.caixa || 0) >= 0,
     },
   ]
 
   const distribution = [
-    { label: 'Reserva da empresa (20%)', val: Number(summary.lucro || 0) * 0.2, color: 'var(--blue-l)', icon: '🏦', pct: 20 },
-    { label: 'Reinvestimento (30%)', val: Number(summary.lucro || 0) * 0.3, color: 'var(--accent)', icon: '📈', pct: 30 },
-    { label: 'Pró-labore (25%)', val: Number(summary.lucro || 0) * 0.25, color: 'var(--accent2)', icon: '👤', pct: 25 },
-    { label: 'Fundo de emergência (15%)', val: Number(summary.lucro || 0) * 0.15, color: 'var(--blue-xl)', icon: '🛡️', pct: 15 },
-    { label: 'Disponível (10%)', val: Number(summary.lucro || 0) * 0.1, color: 'var(--muted)', icon: '💳', pct: 10 },
+    { label: 'Reserva da empresa (20%)', val: Number(summary.lucro || 0) * 0.2, color: 'var(--blue-l)', pct: 20 },
+    { label: 'Reinvestimento (30%)', val: Number(summary.lucro || 0) * 0.3, color: 'var(--accent)', pct: 30 },
+    { label: 'Pró-labore (25%)', val: Number(summary.lucro || 0) * 0.25, color: 'var(--accent2)', pct: 25 },
+    { label: 'Fundo de emergência (15%)', val: Number(summary.lucro || 0) * 0.15, color: 'var(--blue-xl)', pct: 15 },
+    { label: 'Disponível (10%)', val: Number(summary.lucro || 0) * 0.1, color: 'var(--muted)', pct: 10 },
   ]
 
   const styles = {
@@ -295,8 +285,8 @@ export default function Business() {
       flexDirection: isMobile ? 'column' : 'row',
     },
     businessBadge: {
-      background: 'rgba(240,168,74,0.15)',
-      border: '1px solid rgba(240,168,74,0.3)',
+      background: 'rgba(242,177,85,0.15)',
+      border: '1px solid rgba(242,177,85,0.3)',
       borderRadius: 10,
       padding: '6px 14px',
       fontSize: 12,
@@ -348,7 +338,7 @@ export default function Business() {
       overflow: 'hidden',
     },
     sectionTitle: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: 15,
       fontWeight: 700,
     },
@@ -444,7 +434,7 @@ export default function Business() {
       marginBottom: 10,
     },
     kpiValue: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: isMobile ? 21 : 24,
       fontWeight: 800,
       letterSpacing: -1,
@@ -456,7 +446,7 @@ export default function Business() {
       alignItems: 'center',
       gap: 10,
       padding: '10px 0',
-      borderBottom: '1px solid rgba(91,139,245,0.07)',
+      borderBottom: '1px solid rgba(255,255,255,0.07)',
     },
     chartIcon: {
       width: 32,
@@ -477,13 +467,13 @@ export default function Business() {
     },
     chartBar: {
       height: 6,
-      background: 'rgba(91,139,245,0.1)',
+      background: 'rgba(255,255,255,0.1)',
       borderRadius: 3,
       overflow: 'hidden',
       display: isMobile ? 'none' : 'block',
     },
     chartValue: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: 13,
       fontWeight: 700,
       textAlign: 'right',
@@ -499,7 +489,7 @@ export default function Business() {
       alignItems: isMobile ? 'flex-start' : 'center',
       gap: 12,
       padding: '12px 0',
-      borderBottom: '1px solid rgba(91,139,245,0.07)',
+      borderBottom: '1px solid rgba(255,255,255,0.07)',
       minWidth: 0,
     },
     entryIcon: {
@@ -544,8 +534,8 @@ export default function Business() {
       justifyContent: 'flex-end',
     },
     miniBtn: {
-      background: 'rgba(91,139,245,0.12)',
-      border: '1px solid rgba(91,139,245,0.25)',
+      background: 'rgba(255,255,255,0.12)',
+      border: '1px solid rgba(255,255,255,0.25)',
       color: 'var(--blue-l)',
       borderRadius: 8,
       padding: '6px 10px',
@@ -554,8 +544,8 @@ export default function Business() {
       cursor: 'pointer',
     },
     dangerMiniBtn: {
-      background: 'rgba(240,106,106,0.10)',
-      border: '1px solid rgba(240,106,106,0.25)',
+      background: 'rgba(244,124,124,0.10)',
+      border: '1px solid rgba(244,124,124,0.25)',
       color: 'var(--red)',
       borderRadius: 8,
       padding: '6px 10px',
@@ -580,8 +570,8 @@ export default function Business() {
       flexDirection: isMobile ? 'column' : 'row',
     },
     aiHeader: {
-      background: 'linear-gradient(135deg, rgba(46,99,232,0.1), rgba(74,240,196,0.05))',
-      border: '1px solid rgba(46,99,232,0.2)',
+      background: 'linear-gradient(135deg, rgba(53,99,233,0.1), rgba(62,207,142,0.05))',
+      border: '1px solid rgba(53,99,233,0.2)',
       borderRadius: 16,
       padding: isMobile ? 16 : 22,
       marginBottom: 16,
@@ -590,8 +580,8 @@ export default function Business() {
       display: 'flex',
       gap: 14,
       padding: isMobile ? 16 : 18,
-      background: 'rgba(46,99,232,0.1)',
-      border: '1px solid rgba(46,99,232,0.2)',
+      background: 'rgba(53,99,233,0.1)',
+      border: '1px solid rgba(53,99,233,0.2)',
       borderRadius: 14,
     },
   }
@@ -611,8 +601,8 @@ export default function Business() {
       {(error || success) && (
         <div style={{
           ...styles.toast,
-          background: success ? 'rgba(74,240,196,0.10)' : 'rgba(240,106,106,0.10)',
-          border: success ? '1px solid rgba(74,240,196,0.25)' : '1px solid rgba(240,106,106,0.25)',
+          background: success ? 'rgba(62,207,142,0.10)' : 'rgba(244,124,124,0.10)',
+          border: success ? '1px solid rgba(62,207,142,0.25)' : '1px solid rgba(244,124,124,0.25)',
           color: success ? 'var(--accent)' : 'var(--red)',
         }}>
           {success || error}
@@ -622,7 +612,7 @@ export default function Business() {
       <div style={styles.topHeader}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-            <div style={styles.businessBadge}>🏢 MONETO Business</div>
+            <div style={styles.businessBadge}>MONETO Business</div>
           </div>
           <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>{current?.desc}</p>
         </div>
@@ -644,7 +634,7 @@ export default function Business() {
             }}
             onClick={() => setActiveTab(t.id)}
           >
-            {t.icon} {t.label}
+            {t.label}
           </div>
         ))}
       </div>
@@ -680,8 +670,7 @@ export default function Business() {
 
       {entries.length === 0 && (
         <div style={styles.empty}>
-          <div style={{ fontSize: 42, marginBottom: 12 }}>🏢</div>
-          <h3 style={{ fontFamily: 'Syne, sans-serif', marginBottom: 8 }}>Nenhum dado empresarial cadastrado</h3>
+          <h3 style={{ fontFamily: 'var(--font-title)', marginBottom: 8 }}>Nenhum dado empresarial cadastrado</h3>
           <p style={{ color: 'var(--muted)', fontSize: 14, maxWidth: 560, margin: '0 auto 18px', lineHeight: 1.6 }}>
             Cadastre receitas, despesas e impostos da empresa para o Moneto gerar KPIs, DRE, fluxo de caixa e recomendações.
           </p>
@@ -694,8 +683,6 @@ export default function Business() {
           <div style={styles.kpiGrid}>
             {kpis.map(k => (
               <div key={k.label} style={styles.kpiCard}>
-                <div style={{ ...styles.kpiGlow, background: k.glow }} />
-                <div style={styles.kpiIcon}>{k.icon}</div>
                 <div style={styles.kpiLabel}>{k.label}</div>
                 <div style={{ ...styles.kpiValue, color: k.color }}>{k.value}</div>
                 <div style={{ fontSize: 12, marginTop: 8, color: k.up ? 'var(--accent)' : 'var(--red)' }}>{k.change}</div>
@@ -704,7 +691,7 @@ export default function Business() {
           </div>
 
           <div style={styles.card}>
-            <div style={styles.sectionTitle}>📊 Receitas vs Despesas por categoria</div>
+            <div style={styles.sectionTitle}>Receitas vs Despesas por categoria</div>
             <div style={{ marginTop: 14 }}>
               {entries.map(e => {
                 const max = Math.max(...entries.map(x => x.valor), 1)
@@ -714,7 +701,7 @@ export default function Business() {
                 return (
                   <div key={e.id} style={styles.chartRow}>
                     <div style={{ ...styles.chartIcon, background: color + '22' }}>
-                      {isIn ? '💰' : e.tipo === 'IMPOSTO' ? '🏛️' : '📤'}
+                      {isIn ? <ArrowDownLeft size={17} /> : e.tipo === 'IMPOSTO' ? <Landmark size={17} /> : <ArrowUpRight size={17} />}
                     </div>
                     <div style={styles.chartName}>{e.categoria}</div>
                     <div style={styles.chartBar}>
@@ -733,7 +720,7 @@ export default function Business() {
 
       {activeTab === 'cashflow' && entries.length > 0 && (
         <div style={styles.card}>
-          <div style={styles.sectionTitle}>💸 Fluxo de caixa</div>
+          <div style={styles.sectionTitle}>Fluxo de caixa</div>
           <div style={{ marginTop: 14 }}>
             {entries.map(e => (
               <EntryRow key={e.id} entry={e} markDone={markDone} removeEntry={removeEntry} saving={saving} styles={styles} />
@@ -744,14 +731,14 @@ export default function Business() {
 
       {activeTab === 'payables' && entries.length > 0 && (
         <div style={styles.twoGrid}>
-          <ListCard title="📤 Contas a pagar" items={contasPagar} markDone={markDone} removeEntry={removeEntry} saving={saving} styles={styles} />
-          <ListCard title="📥 Contas a receber" items={contasReceber} markDone={markDone} removeEntry={removeEntry} saving={saving} styles={styles} />
+          <ListCard title="Contas a pagar" items={contasPagar} markDone={markDone} removeEntry={removeEntry} saving={saving} styles={styles} />
+          <ListCard title="Contas a receber" items={contasReceber} markDone={markDone} removeEntry={removeEntry} saving={saving} styles={styles} />
         </div>
       )}
 
       {activeTab === 'dre' && entries.length > 0 && (
         <div style={styles.card}>
-          <div style={styles.sectionTitle}>📈 DRE — Demonstrativo de Resultado</div>
+          <div style={styles.sectionTitle}>DRE — Demonstrativo de Resultado</div>
 
           <DreLine label="Receita Bruta" value={summary.receitas} type="in" bold styles={styles} />
           <DreLine label="Despesas" value={-Math.max(Number(summary.despesas || 0) - Number(summary.impostos || 0), 0)} type="out" styles={styles} />
@@ -762,7 +749,7 @@ export default function Business() {
 
       {activeTab === 'distribution' && entries.length > 0 && (
         <div style={styles.card}>
-          <div style={styles.sectionTitle}>💡 Como distribuir o lucro</div>
+          <div style={styles.sectionTitle}>Como distribuir o lucro</div>
 
           {Number(summary.lucro || 0) <= 0 ? (
             <p style={{ color: 'var(--muted)', fontSize: 13, lineHeight: 1.6, marginTop: 14 }}>
@@ -772,10 +759,10 @@ export default function Business() {
             distribution.map(d => (
               <div key={d.label} style={styles.distributionRow}>
                 <div style={styles.distributionTop}>
-                  <span style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 7 }}>{d.icon} {d.label}</span>
-                  <span style={{ fontFamily: 'Syne, sans-serif', fontSize: 14, fontWeight: 700, color: d.color }}>R$ {money(d.val)}</span>
+                  <span style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 7 }}>{d.label}</span>
+                  <span style={{ fontFamily: 'var(--font-title)', fontSize: 14, fontWeight: 700, color: d.color }}>R$ {money(d.val)}</span>
                 </div>
-                <div style={{ height: 7, background: 'rgba(91,139,245,0.1)', borderRadius: 4, overflow: 'hidden' }}>
+                <div style={{ height: 7, background: 'rgba(255,255,255,0.1)', borderRadius: 4, overflow: 'hidden' }}>
                   <div style={{ height: '100%', width: `${d.pct}%`, background: d.color, borderRadius: 4 }} />
                 </div>
               </div>
@@ -785,19 +772,18 @@ export default function Business() {
       )}
 
       {activeTab === 'taxes' && entries.length > 0 && (
-        <ListCard title="🏛️ Impostos cadastrados" items={impostos} markDone={markDone} removeEntry={removeEntry} saving={saving} styles={styles} />
+        <ListCard title="Impostos cadastrados" items={impostos} markDone={markDone} removeEntry={removeEntry} saving={saving} styles={styles} />
       )}
 
       {activeTab === 'ai' && entries.length > 0 && (
         <div>
           <div style={styles.aiHeader}>
-            <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 16, fontWeight: 700 }}>🤖 MONETO IA — Modo Empresa</div>
+            <div style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 700 }}>Resumo da empresa</div>
             <div style={{ fontSize: 12, color: 'var(--accent)', marginTop: 4 }}>Análise baseada nos registros reais da empresa</div>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <Insight
-              icon={Number(summary.lucro || 0) >= 0 ? '✅' : '⚠️'}
               title={Number(summary.lucro || 0) >= 0 ? 'Empresa positiva' : 'Resultado negativo'}
               body={
                 Number(summary.lucro || 0) >= 0
@@ -807,7 +793,6 @@ export default function Business() {
               styles={styles}
             />
             <Insight
-              icon="💡"
               title="Controle de caixa"
               body={`Receitas: R$ ${money(summary.receitas)} | Saídas: R$ ${money(summary.despesas)}. O Moneto recomenda acompanhar vencimentos semanalmente.`}
               styles={styles}
@@ -828,7 +813,7 @@ function EntryRow({ entry, markDone, removeEntry, saving, styles }) {
   return (
     <div style={styles.entryRow}>
       <div style={{ ...styles.entryIcon, background: color + '22' }}>
-        {isIn ? '📥' : entry.tipo === 'IMPOSTO' ? '🏛️' : '📤'}
+        {isIn ? <ArrowDownLeft size={17} color={color} /> : entry.tipo === 'IMPOSTO' ? <Landmark size={17} color={color} /> : <ArrowUpRight size={17} color={color} />}
       </div>
 
       <div style={styles.entryInfo}>
@@ -837,7 +822,7 @@ function EntryRow({ entry, markDone, removeEntry, saving, styles }) {
       </div>
 
       <div style={styles.entryRight}>
-        <div style={{ fontFamily: 'Syne, sans-serif', fontSize: 14, fontWeight: 700, color, whiteSpace: 'nowrap' }}>
+        <div style={{ fontFamily: 'var(--font-title)', fontSize: 14, fontWeight: 700, color, whiteSpace: 'nowrap' }}>
           {isIn ? '+' : '−'}R$ {money(entry.valor)}
         </div>
         <div style={styles.entryActions}>
@@ -877,7 +862,7 @@ function DreLine({ label, value, type, bold, separator, styles }) {
       borderTop: separator ? '1px solid var(--border)' : 'none',
     }}>
       <span style={{ fontSize: bold ? 14 : 13, fontWeight: bold ? 700 : 400 }}>{label}</span>
-      <span style={{ fontFamily: 'Syne, sans-serif', fontSize: bold ? 16 : 14, fontWeight: bold ? 800 : 600, color: type === 'in' ? 'var(--accent)' : 'var(--red)', whiteSpace: 'nowrap' }}>
+      <span style={{ fontFamily: 'var(--font-title)', fontSize: bold ? 16 : 14, fontWeight: bold ? 800 : 600, color: type === 'in' ? 'var(--accent)' : 'var(--red)', whiteSpace: 'nowrap' }}>
         {Number(value || 0) >= 0 ? '+' : ''}R$ {money(value)}
       </span>
     </div>
@@ -889,7 +874,7 @@ function Insight({ icon, title, body, styles }) {
     <div style={styles.insight}>
       <div style={{ fontSize: 20, flexShrink: 0 }}>{icon}</div>
       <div>
-        <strong style={{ fontSize: 15, display: 'block', marginBottom: 6, fontFamily: 'Syne, sans-serif' }}>{title}</strong>
+        <strong style={{ fontSize: 15, display: 'block', marginBottom: 6, fontFamily: 'var(--font-title)' }}>{title}</strong>
         <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>{body}</p>
       </div>
     </div>

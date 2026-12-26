@@ -1,6 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { register } from '../services/api'
+import { errorMessage } from '../utils/format'
+import { saveSession } from '../utils/session'
+import useIsMobile from '../hooks/useIsMobile'
+import { toast } from '../components/ui/feedback'
 
 const plans = [
   {
@@ -21,14 +25,14 @@ const plans = [
       'Sem histórico completo',
       'Sem IA'
     ],
-    color: '#4af0c4',
-    border: 'rgba(74,240,196,0.3)',
-    glow: 'rgba(74,240,196,0.08)',
+    color: '#3ecf8e',
+    border: 'rgba(62,207,142,0.3)',
+    glow: 'rgba(62,207,142,0.08)',
   },
   {
     id: 'essencial',
     name: 'MONETO Essencial',
-    price: 'R$ 29,90',
+    price: 'R$ 44,90',
     period: '/ mês',
     tag: null,
     desc: 'Organize seus gastos com praticidade',
@@ -40,20 +44,21 @@ const plans = [
       'Relatórios básicos'
     ],
     limits: [],
-    color: '#5b8bf5',
-    border: 'rgba(91,139,245,0.3)',
-    glow: 'rgba(91,139,245,0.08)',
+    color: '#7ea2ff',
+    border: 'rgba(255,255,255,0.3)',
+    glow: 'rgba(255,255,255,0.08)',
   },
   {
     id: 'pro',
     name: 'MONETO Pro',
     price: 'R$ 59,90',
     period: '/ mês',
-    tag: '🔥 Mais popular',
+    tag: 'Mais popular',
     desc: 'Assuma o controle total da sua vida financeira',
     features: [
       'Tudo do Essencial',
-      'IA que analisa seus gastos automaticamente',
+      'Assistente com seus dados',
+      'IA para entender mensagens do WhatsApp',
       'Sugestões de economia',
       'Modo sair das dívidas',
       'Relatórios avançados'
@@ -67,7 +72,7 @@ const plans = [
   {
     id: 'business',
     name: 'MONETO Business',
-    price: 'R$ 99,90',
+    price: 'R$ 89,90',
     period: '/ mês',
     tag: 'Empresarial',
     desc: 'Gestão financeira profissional para empresas',
@@ -76,13 +81,12 @@ const plans = [
       'Modo empresa completo',
       'Fluxo de caixa avançado',
       'DRE simplificado',
-      'Exportação Excel/PDF',
-      'IA para análise empresarial'
+      'Contas a pagar e receber'
     ],
     limits: [],
-    color: '#f0a84a',
-    border: 'rgba(240,168,74,0.3)',
-    glow: 'rgba(240,168,74,0.08)',
+    color: '#f2b155',
+    border: 'rgba(242,177,85,0.3)',
+    glow: 'rgba(242,177,85,0.08)',
   },
 ]
 
@@ -123,24 +127,13 @@ export default function Register() {
     telefone: '',
     senha: '',
     confirma: '',
-    renda: '',
-    objetivo: ''
   })
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
   const [showPw, setShowPw] = useState(false)
   const [showCf, setShowCf] = useState(false)
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768)
-
-  useEffect(() => {
-    function handleResize() {
-      setIsMobile(window.innerWidth <= 768)
-    }
-
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
+  const isMobile = useIsMobile()
 
   function handle(field, val) {
     setForm(f => ({ ...f, [field]: val }))
@@ -149,10 +142,10 @@ export default function Register() {
 
   function validateStep1() {
     const e = {}
-    if (!form.nome.trim()) e.nome = 'Insere o teu nome.'
-    if (!form.sobrenome.trim()) e.sobrenome = 'Insere o teu sobrenome.'
+    if (!form.nome.trim()) e.nome = 'Informe seu nome.'
+    if (!form.sobrenome.trim()) e.sobrenome = 'Informe seu sobrenome.'
     if (!form.email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) e.email = 'E-mail inválido.'
-    if (!form.telefone.trim()) e.telefone = 'Insere o teu WhatsApp.'
+    if (!form.telefone.trim()) e.telefone = 'Informe seu WhatsApp.'
     return e
   }
 
@@ -193,17 +186,11 @@ export default function Register() {
         email: form.email,
         password: form.senha,
         telefone: form.telefone,
-        perfil: 'USER',
+        perfil: 'individual',
         plano: selectedPlan,
       })
 
-      localStorage.setItem('moneto_token', res.data.token)
-      localStorage.setItem('moneto_user', JSON.stringify({
-        nome: res.data.nome,
-        email: res.data.email,
-        perfil: res.data.perfil,
-        plano: res.data.plano,
-      }))
+      saveSession(res.data)
 
       setDone(true)
       setTimeout(() => 
@@ -212,22 +199,7 @@ export default function Register() {
         }), 
       2000)
     } catch (err) {
-      console.error('Erro no cadastro:', err)
-
-      const status = err.response?.status
-      const message = err.response?.data?.message || err.response?.data || ''
-
-      if (status === 409) {
-        alert('Esse e-mail já está em uso.')
-      } else if (status === 403) {
-        alert('Erro de permissão/CORS. O backend bloqueou a requisição.')
-      } else if (status === 400) {
-        alert(`Dados inválidos: ${message || 'confira os campos e tente novamente.'}`)
-      } else if (status === 500) {
-        alert('Erro interno no servidor. Veja os logs do Railway.')
-      } else {
-        alert('Não foi possível criar a conta. Verifique sua conexão ou tente novamente.')
-      }
+      toast.error(errorMessage(err, 'Não foi possível criar a conta. Verifique sua conexão e tente de novo.'))
     } finally {
       setLoading(false)
     }
@@ -242,16 +214,15 @@ export default function Register() {
 
     return [
       { pct: 0, color: 'transparent', text: '', label: '' },
-      { pct: 25, color: '#f06a6a', text: 'Fraca', label: 'Usa letras maiúsculas, números e símbolos' },
-      { pct: 50, color: '#fbbf24', text: 'Razoável', label: 'Adiciona mais variedade' },
-      { pct: 75, color: '#5b8bf5', text: 'Boa', label: 'Quase perfeita!' },
-      { pct: 100, color: '#4af0c4', text: 'Forte', label: 'Excelente segurança!' },
+      { pct: 25, color: '#f06a6a', text: 'Fraca', label: 'Use letras maiúsculas, números e símbolos' },
+      { pct: 50, color: '#fbbf24', text: 'Razoável', label: 'Adicione mais variedade' },
+      { pct: 75, color: '#7ea2ff', text: 'Boa', label: 'Quase perfeita!' },
+      { pct: 100, color: '#3ecf8e', text: 'Forte', label: 'Excelente segurança!' },
     ][pw.length === 0 ? 0 : s] || { pct: 25, color: '#f06a6a', text: 'Fraca', label: '' }
   }
 
   const strength = pwStrength(form.senha)
-  const stepLabels = ['Dados pessoais', 'Acesso', 'Plano', 'Perfil']
-  const selectedPlanData = plans.find(p => p.id === selectedPlan)
+  const stepLabels = ['Dados pessoais', 'Acesso', 'Plano']
 
   const styles = {
     page: {
@@ -289,7 +260,7 @@ export default function Register() {
       width: isMobile ? 280 : 400,
       height: isMobile ? 280 : 400,
       borderRadius: '50%',
-      background: 'radial-gradient(circle, rgba(74,240,196,0.08) 0%, transparent 70%)',
+      background: 'radial-gradient(circle, rgba(62,207,142,0.08) 0%, transparent 70%)',
       bottom: -100,
       right: -80,
       filter: 'blur(100px)',
@@ -302,7 +273,7 @@ export default function Register() {
       boxSizing: 'border-box',
     },
     logo: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: isMobile ? 20 : 22,
       fontWeight: 800,
       textAlign: 'center',
@@ -315,7 +286,7 @@ export default function Register() {
       marginBottom: isMobile ? 24 : 32,
     },
     title: {
-      fontFamily: 'Syne, sans-serif',
+      fontFamily: 'var(--font-title)',
       fontSize: isMobile ? 23 : 26,
       fontWeight: 800,
       letterSpacing: -0.5,
@@ -351,8 +322,8 @@ export default function Register() {
       flexShrink: 0,
     },
     card: {
-      background: 'rgba(10,21,48,0.7)',
-      border: '1px solid rgba(91,139,245,0.12)',
+      background: 'rgba(20,25,34,0.7)',
+      border: '1px solid rgba(255,255,255,0.12)',
       borderRadius: 20,
       padding: isMobile ? '22px 16px' : '32px 28px',
       backdropFilter: 'blur(20px)',
@@ -436,7 +407,7 @@ export default function Register() {
       fontSize: 15,
       fontWeight: 600,
       cursor: 'pointer',
-      boxShadow: '0 0 28px rgba(46,99,232,0.35)',
+      boxShadow: 'none',
       transition: 'all 0.2s',
       marginTop: 4,
       boxSizing: 'border-box',
@@ -509,20 +480,20 @@ export default function Register() {
         width: 80,
         height: 80,
         borderRadius: '50%',
-        background: 'rgba(74,240,196,0.1)',
-        border: '1px solid rgba(74,240,196,0.3)',
+        background: 'rgba(62,207,142,0.1)',
+        border: '1px solid rgba(62,207,142,0.3)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontSize: 36,
+        color: 'var(--accent)',
       }}>
-        ✅
+        <CheckIcon />
       </div>
-      <h2 style={{ fontFamily: 'Syne, sans-serif', fontSize: isMobile ? 24 : 28, fontWeight: 800 }}>
+      <h2 style={{ fontFamily: 'var(--font-title)', fontSize: isMobile ? 24 : 28, fontWeight: 800 }}>
         Conta criada com sucesso!
       </h2>
       <p style={{ color: 'var(--muted)', fontSize: 15 }}>
-        Redirecionando para o dashboard...
+        Agora vamos verificar seu WhatsApp.
       </p>
     </div>
   )
@@ -530,8 +501,6 @@ export default function Register() {
   return (
     <div style={styles.page}>
       <div style={styles.bgLayer}>
-        <div style={styles.blob1} />
-        <div style={styles.blob2} />
       </div>
 
       <div style={styles.wrapper}>
@@ -541,10 +510,10 @@ export default function Register() {
 
         <div style={styles.header}>
           <h1 style={styles.title}>
-            {step === 3 ? 'Escolhe o teu plano' : 'Criar conta grátis'}
+            {step === 3 ? 'Escolha seu plano' : 'Criar conta grátis'}
           </h1>
           <p style={{ color: 'var(--muted)', fontSize: 14, margin: 0 }}>
-            Já tens conta?{' '}
+            Já tem conta?{' '}
             <Link to="/login" style={{ color: 'var(--blue-l)', fontWeight: 600, textDecoration: 'none' }}>
               Fazer login
             </Link>
@@ -570,10 +539,10 @@ export default function Register() {
                     fontSize: 13,
                     fontWeight: 700,
                     flexShrink: 0,
-                    background: isDone ? 'rgba(74,240,196,0.15)' : isActive ? 'var(--blue)' : 'rgba(255,255,255,0.04)',
-                    border: `1.5px solid ${isDone ? 'rgba(74,240,196,0.5)' : isActive ? 'var(--blue)' : 'rgba(255,255,255,0.1)'}`,
-                    color: isDone ? '#4af0c4' : isActive ? '#fff' : 'var(--muted)',
-                    boxShadow: isActive ? '0 0 20px rgba(46,99,232,0.4)' : 'none',
+                    background: isDone ? 'rgba(62,207,142,0.15)' : isActive ? 'var(--blue)' : 'rgba(255,255,255,0.04)',
+                    border: `1.5px solid ${isDone ? 'rgba(62,207,142,0.5)' : isActive ? 'var(--blue)' : 'rgba(255,255,255,0.1)'}`,
+                    color: isDone ? '#3ecf8e' : isActive ? '#fff' : 'var(--muted)',
+                    boxShadow: isActive ? '0 0 20px rgba(53,99,233,0.4)' : 'none',
                     transition: 'all 0.3s ease',
                   }}>
                     {isDone ? <CheckIcon /> : n}
@@ -581,7 +550,7 @@ export default function Register() {
 
                   <span style={{
                     fontSize: 11,
-                    color: isActive ? 'var(--white)' : isDone ? '#4af0c4' : 'var(--muted)',
+                    color: isActive ? 'var(--white)' : isDone ? '#3ecf8e' : 'var(--muted)',
                     fontWeight: isActive ? 600 : 400,
                     whiteSpace: 'nowrap',
                   }}>
@@ -592,7 +561,7 @@ export default function Register() {
                 {i < stepLabels.length - 1 && (
                   <div style={{
                     ...styles.stepLine,
-                    background: step > n ? 'rgba(74,240,196,0.4)' : 'rgba(255,255,255,0.06)',
+                    background: step > n ? 'rgba(62,207,142,0.4)' : 'rgba(255,255,255,0.06)',
                   }} />
                 )}
               </div>
@@ -662,9 +631,9 @@ export default function Register() {
                     ...styles.input,
                     paddingRight: 48,
                     borderColor: errors.senha
-                      ? 'rgba(240,106,106,0.5)'
+                      ? 'rgba(244,124,124,0.5)'
                       : form.senha && strength.pct === 100
-                        ? 'rgba(74,240,196,0.3)'
+                        ? 'rgba(62,207,142,0.3)'
                         : 'var(--border)',
                   }}
                 />
@@ -722,16 +691,16 @@ export default function Register() {
               <div style={{ position: 'relative' }}>
                 <input
                   type={showCf ? 'text' : 'password'}
-                  placeholder="Repete a senha"
+                  placeholder="Repita a senha"
                   value={form.confirma}
                   onChange={e => handle('confirma', e.target.value)}
                   style={{
                     ...styles.input,
                     paddingRight: 48,
                     borderColor: errors.confirma
-                      ? 'rgba(240,106,106,0.5)'
+                      ? 'rgba(244,124,124,0.5)'
                       : form.confirma && form.confirma === form.senha
-                        ? 'rgba(74,240,196,0.3)'
+                        ? 'rgba(62,207,142,0.3)'
                         : 'var(--border)',
                   }}
                 />
@@ -751,7 +720,7 @@ export default function Register() {
                     right: 48,
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    color: '#4af0c4',
+                    color: '#3ecf8e',
                   }}>
                     <CheckIcon />
                   </div>
@@ -781,7 +750,7 @@ export default function Register() {
                   onClick={() => setSelectedPlan(p.id)}
                   style={{
                     ...styles.planCard,
-                    background: selectedPlan === p.id ? p.glow : 'rgba(10,21,48,0.6)',
+                    background: selectedPlan === p.id ? p.glow : 'rgba(20,25,34,0.6)',
                     border: `1.5px solid ${selectedPlan === p.id ? p.border : 'rgba(255,255,255,0.06)'}`,
                     boxShadow: selectedPlan === p.id ? `0 0 40px ${p.glow}` : 'none',
                   }}
@@ -792,7 +761,7 @@ export default function Register() {
                       top: -12,
                       left: '50%',
                       transform: 'translateX(-50%)',
-                      background: p.highlight ? p.color : 'rgba(10,21,48,0.9)',
+                      background: p.highlight ? p.color : 'rgba(20,25,34,0.9)',
                       color: p.highlight ? '#fff' : p.color,
                       border: `1px solid ${p.border}`,
                       fontSize: 10,
@@ -825,7 +794,7 @@ export default function Register() {
                   </div>
 
                   <div style={{
-                    fontFamily: 'Syne, sans-serif',
+                    fontFamily: 'var(--font-title)',
                     fontSize: 13,
                     fontWeight: 800,
                     marginBottom: 8,
@@ -836,7 +805,7 @@ export default function Register() {
 
                   <div style={{ marginBottom: 8 }}>
                     <span style={{
-                      fontFamily: 'Syne, sans-serif',
+                      fontFamily: 'var(--font-title)',
                       fontSize: 24,
                       fontWeight: 800,
                       color: p.color,
@@ -884,116 +853,22 @@ export default function Register() {
               <button style={styles.btnGhost} onClick={() => setStep(2)}>
                 ← Voltar
               </button>
-              <button style={{ ...styles.btnPrimary, flex: 1 }} onClick={nextStep}>
-                Continuar com {selectedPlanData?.name}
+              <button style={{ ...styles.btnPrimary, flex: 1 }} onClick={handleSubmit} disabled={loading}>
+                {loading ? 'Criando conta...' : 'Criar minha conta'}
               </button>
             </div>
           </div>
         )}
 
-        {step === 4 && (
-          <div style={styles.card}>
-            <div style={{
-              ...styles.selectedPlanBox,
-              background: `${selectedPlanData?.color}10`,
-              border: `1px solid ${selectedPlanData?.border}`,
-            }}>
-              <div>
-                <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 2 }}>
-                  Plano selecionado
-                </div>
-                <div style={{
-                  fontFamily: 'Syne, sans-serif',
-                  fontSize: 15,
-                  fontWeight: 700,
-                  color: selectedPlanData?.color,
-                }}>
-                  {selectedPlanData?.name}
-                </div>
-              </div>
-
-              <div style={{
-                fontFamily: 'Syne, sans-serif',
-                fontSize: 16,
-                fontWeight: 800,
-                color: selectedPlanData?.color,
-              }}>
-                {selectedPlanData?.price}
-                <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--muted)' }}>
-                  {selectedPlanData?.period}
-                </span>
-              </div>
-            </div>
-
-            <div style={styles.fieldWrap}>
-              <label style={styles.label}>Renda mensal aproximada</label>
-              <select
-                style={styles.select}
-                value={form.renda}
-                onChange={e => handle('renda', e.target.value)}
-              >
-                <option value="">Seleciona uma faixa</option>
-                <option>Até R$ 2.000</option>
-                <option>R$ 2.000 – R$ 5.000</option>
-                <option>R$ 5.000 – R$ 10.000</option>
-                <option>Acima de R$ 10.000</option>
-                <option>Prefiro não informar</option>
-              </select>
-            </div>
-
-            <div style={styles.fieldWrap}>
-              <label style={styles.label}>Objetivo financeiro</label>
-              <select
-                style={styles.select}
-                value={form.objetivo}
-                onChange={e => handle('objetivo', e.target.value)}
-              >
-                <option value="">Seleciona um objetivo</option>
-                <option>Economizar mais todo mês</option>
-                <option>Sair das dívidas</option>
-                <option>Guardar para uma meta específica</option>
-                <option>Investir melhor</option>
-                <option>Apenas organizar os gastos</option>
-              </select>
-            </div>
-
-            <div style={styles.buttonRow}>
-              <button style={styles.btnGhost} onClick={() => setStep(3)}>
-                ← Voltar
-              </button>
-
-              <button
-                style={{ ...styles.btnPrimary, flex: 1, opacity: loading ? 0.7 : 1 }}
-                onClick={handleSubmit}
-                disabled={loading}
-              >
-                {loading ? (
-                  <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-                    <span style={{
-                      width: 16,
-                      height: 16,
-                      border: '2px solid rgba(255,255,255,0.3)',
-                      borderTopColor: '#fff',
-                      borderRadius: '50%',
-                      animation: 'spin 0.7s linear infinite',
-                      display: 'inline-block',
-                    }} />
-                    Criando conta...
-                  </span>
-                ) : 'Criar minha conta'}
-              </button>
-            </div>
-          </div>
-        )}
       </div>
 
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
         input::placeholder { color: rgba(122,154,191,0.4); }
-        select option { background: #0a1530; }
+        select option { background: #1a1f2a; }
         input:focus, select:focus {
-          border-color: rgba(46,99,232,0.45) !important;
-          box-shadow: 0 0 0 3px rgba(46,99,232,0.1) !important;
+          border-color: rgba(53,99,233,0.45) !important;
+          box-shadow: 0 0 0 3px rgba(53,99,233,0.1) !important;
         }
       `}</style>
     </div>
@@ -1011,7 +886,7 @@ function InputField({ label, type = 'text', placeholder, value, onChange, error,
         onChange={e => onChange(e.target.value)}
         style={{
           ...styles.input,
-          borderColor: error ? 'rgba(240,106,106,0.5)' : 'var(--border)',
+          borderColor: error ? 'rgba(244,124,124,0.5)' : 'var(--border)',
         }}
       />
       {error && <span style={styles.errorMsg}>{error}</span>}
