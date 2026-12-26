@@ -1,7 +1,10 @@
+import Logo from '../components/ui/Logo'
+
 export default function Terms() {
   return (
     <div style={styles.page}>
       <div style={styles.card}>
+        <div style={styles.logo}><Logo /></div>
         <h1>Termos de Uso - Moneto</h1>
 
         <p>
@@ -51,6 +54,7 @@ const styles = {
     padding: '40px 20px',
     fontFamily: 'Inter, sans-serif',
   },
+  logo: { marginBottom: 24 },
   card: {
     maxWidth: 850,
     margin: '0 auto',

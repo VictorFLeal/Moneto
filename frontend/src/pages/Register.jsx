@@ -4,6 +4,7 @@ import { register } from '../services/api'
 import { errorMessage } from '../utils/format'
 import { saveSession } from '../utils/session'
 import useIsMobile from '../hooks/useIsMobile'
+import Logo from '../components/ui/Logo'
 import { toast } from '../components/ui/notify'
 
 const plans = [
@@ -246,13 +247,9 @@ export default function Register() {
       boxSizing: 'border-box',
     },
     logo: {
-      fontFamily: 'var(--font-title)',
-      fontSize: isMobile ? 20 : 22,
-      fontWeight: 800,
-      textAlign: 'center',
-      marginBottom: isMobile ? 24 : 36,
-      letterSpacing: 3,
-      color: 'var(--white)',
+      display: 'flex',
+      justifyContent: 'center',
+      marginBottom: 24,
     },
     header: {
       textAlign: 'center',
@@ -475,9 +472,7 @@ export default function Register() {
     <div style={styles.page}>
 
       <div style={styles.wrapper}>
-        <div style={styles.logo}>
-          MONETO
-        </div>
+        <div style={styles.logo}><Logo /></div>
 
         <div style={styles.header}>
           <h1 style={styles.title}>

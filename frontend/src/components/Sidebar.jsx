@@ -3,6 +3,7 @@ import {
   ArrowLeftRight, Bell, Building2, CalendarDays, ChartColumn, LayoutDashboard, Lock, MessageCircle,
   PiggyBank, Settings, Target, TrendingDown, X,
 } from 'lucide-react'
+import Logo from './ui/Logo'
 import { toast } from './ui/notify'
 import { getUser } from '../utils/session'
 
@@ -44,7 +45,7 @@ export default function Sidebar({ open, onClose }) {
   return (
     <aside className={`sidebar ${open ? 'open' : ''}`}>
       <div className="sidebar-logo">
-        <span className="logo">Moneto</span>
+        <Logo />
         <button type="button" className="icon-btn only-mobile" onClick={onClose} aria-label="Fechar menu"><X size={18} /></button>
       </div>
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, Link } from 'react-router-dom'
 import { verifyPhone, resendCode } from '../services/api'
+import Logo from '../components/ui/Logo'
 import useIsMobile from '../hooks/useIsMobile'
 
 export default function VerifyPhone() {
@@ -114,13 +115,9 @@ export default function VerifyPhone() {
       boxSizing: 'border-box',
     },
     logo: {
-      fontFamily: 'var(--font-title)',
-      fontSize: 22,
-      fontWeight: 800,
-      textAlign: 'center',
-      marginBottom: 26,
-      letterSpacing: 3,
-      color: 'var(--white)',
+      display: 'flex',
+      justifyContent: 'center',
+      marginBottom: 24,
     },
     iconBox: {
       width: 64,
@@ -251,7 +248,7 @@ export default function VerifyPhone() {
     <div style={styles.page}>
 
       <div style={styles.card}>
-        <div style={styles.logo}>MONETO</div>
+        <div style={styles.logo}><Logo /></div>
 
         <h1 style={styles.title}>Verifique seu WhatsApp</h1>
 
