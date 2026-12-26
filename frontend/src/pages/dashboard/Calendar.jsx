@@ -131,7 +131,6 @@ export default function Calendar() {
     },
     page: {
       width: '100%',
-      maxWidth: '100%',
       overflowX: 'hidden',
     },
     g2: {
@@ -310,7 +309,7 @@ export default function Calendar() {
   }
 
   return (
-    <div style={styles.page}>
+    <div className="wide" style={styles.page}>
       <div style={styles.g2}>
         <div>
           <div style={styles.card}>

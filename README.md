@@ -22,7 +22,7 @@ Os dados das imagens são fictícios.
 - Receitas, despesas e ganhos mensais fixos
 - Categorias e orçamentos
 - Metas financeiras e reservas
-- Controle de dívidas com as estratégias Avalanche, Snowball e Híbrida
+- Controle de dívidas com as estratégias Avalanche, Bola de Neve e Híbrida, com simulação mês a mês
 - Dashboard, relatórios e calendário financeiro
 - Módulo Business para lançamentos de negócios
 - Recursos liberados por plano
@@ -141,7 +141,7 @@ cd backend
 mvn verify
 ```
 
-Front-end, com o cálculo do saldo:
+Front-end, com o cálculo do saldo e a simulação das dívidas:
 
 ```bash
 cd frontend

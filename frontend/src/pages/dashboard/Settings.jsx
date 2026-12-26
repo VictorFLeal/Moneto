@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import api from '../../services/api'
 import useIsMobile from '../../hooks/useIsMobile'
 import { confirmDialog, toast as notify } from '../../components/ui/notify'
@@ -79,34 +79,6 @@ function Toggle({ checked, onChange }) {
         boxShadow: '0 1px 4px rgba(0,0,0,0.3)',
         transition: 'left 0.22s ease',
       }} />
-    </div>
-  )
-}
-
-function Toast({ msg, type, isMobile }) {
-  if (!msg) return null
-
-  return (
-    <div style={{
-      position: 'fixed',
-      bottom: isMobile ? 12 : 28,
-      right: isMobile ? 12 : 28,
-      left: isMobile ? 12 : 'auto',
-      zIndex: 999,
-      background: type === 'success' ? 'color-mix(in srgb, var(--accent) 12%, transparent)' : 'color-mix(in srgb, var(--red) 12%, transparent)',
-      border: `1px solid ${type === 'success' ? 'color-mix(in srgb, var(--accent) 35%, transparent)' : 'color-mix(in srgb, var(--red) 35%, transparent)'}`,
-      color: type === 'success' ? 'var(--accent)' : 'var(--red)',
-      borderRadius: 12,
-      padding: '12px 20px',
-      fontSize: 13,
-      fontWeight: 600,
-      backdropFilter: 'blur(12px)',
-      display: 'flex',
-      alignItems: 'center',
-      gap: 8,
-      animation: 'slideUp 0.25s ease',
-    }}>
-      {type === 'success' ? '✓' : '✕'} {msg}
     </div>
   )
 }
@@ -253,7 +225,14 @@ function Divider() {
 export default function Settings() {
   const navigate = useNavigate()
 
-  const [active, setActive] = useState('perfil')
+  const location = useLocation()
+  const [active, setActive] = useState(location.hash === '#plano' ? 'plano' : 'perfil')
+  // "Ver planos" também precisa abrir a aba quando a pessoa já está em Configurações.
+  const [lastVisit, setLastVisit] = useState(location.key)
+  if (location.key !== lastVisit) {
+    setLastVisit(location.key)
+    if (location.hash === '#plano') setActive('plano')
+  }
   const [data, setData] = useState(null)
   const [plans, setPlans] = useState([])
   const [categories, setCategories] = useState([])
@@ -273,7 +252,6 @@ export default function Settings() {
   const [saving, setSaving] = useState(false)
   const [savingBudget, setSavingBudget] = useState(false)
   const [savingIncome, setSavingIncome] = useState(false)
-  const [toast, setToast] = useState({ msg: '', type: 'success' })
   const isMobile = useIsMobile()
 
   const [senhaAtual, setSenhaAtual] = useState('')
@@ -284,8 +262,8 @@ export default function Settings() {
   const [showSC, setShowSC] = useState(false)
 
   function showToast(msg, type = 'success') {
-    setToast({ msg, type })
-    setTimeout(() => setToast({ msg: '', type: 'success' }), 3500)
+    if (type === 'error') notify.error(msg)
+    else notify.success(msg)
   }
 
   async function loadBudgets() {
@@ -1659,8 +1637,6 @@ export default function Settings() {
           </SectionCard>
         )}
       </div>
-
-      <Toast msg={toast.msg} type={toast.type} isMobile={isMobile} />
 
       <style>{`
         @keyframes spin { to { transform: rotate(360deg) } }

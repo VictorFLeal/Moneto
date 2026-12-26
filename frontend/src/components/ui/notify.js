@@ -6,7 +6,8 @@ export function setFeedbackListener(fn) {
   return () => { listener = null }
 }
 
-const show = level => message => listener?.({ kind: 'toast', level, message })
+// link é opcional e vira um botão no aviso: { label, to, onClick }
+const show = level => (message, link) => listener?.({ kind: 'toast', level, message, link })
 
 export const toast = { success: show('success'), error: show('danger'), info: show('info') }
 

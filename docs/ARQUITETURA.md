@@ -89,10 +89,20 @@ O Assistente e os Avisos também usam regras simples sobre os dados do usuário,
 | Estratégia | Ordem de pagamento | Vantagem |
 |---|---|---|
 | Avalanche | maior taxa de juros primeiro | paga menos juros no total |
-| Snowball | menor dívida primeiro | resultados rápidos, que motivam |
-| Híbrida | combina as duas | equilíbrio |
+| Bola de Neve | menor dívida primeiro | resultados rápidos, que motivam |
+| Híbrida | a menor dívida, depois o maior juro | equilíbrio |
 
-Hoje esse cálculo está em `Debts.jsx`. Um próximo passo é levá-lo para a API, onde pode ser testado.
+A projeção fica em `utils/debts.js` e simula mês a mês:
+
+1. Soma o juro do mês em cada dívida.
+2. Paga o mínimo de cada uma.
+3. Usa o valor extra na ordem da estratégia. Quando uma dívida acaba, o mínimo dela passa para a próxima.
+
+**Economia** é a diferença de juros em relação a pagar só o mínimo de cada dívida. Sem juros ela é zero, e a tela não mostra.
+
+**E se o pagamento não cobrir os juros?** A simulação para em 600 meses e a tela avisa que a dívida não será quitada nesse ritmo.
+
+A conta usa taxas fixas e não considera novas compras, multas ou tarifas. Os testes estão em `utils/debts.test.js`.
 
 ## 8. Front-end
 
@@ -156,7 +166,6 @@ As cores e medidas ficam em variáveis no início do `global.css`.
 - Revisar Termos e Privacidade: envio de mensagens à OpenAI e à Meta, dados guardados e exclusão da conta
 - Migrations com Flyway no lugar de `ddl-auto=update`
 - Recuperação de senha por e-mail
-- Cálculo das dívidas na API, com testes
 - DTOs para categorias, orçamentos e ganhos fixos
 - Trocar os estilos escritos dentro das telas antigas pelas classes do `global.css`
 - Dividir as telas maiores, como Configurações e Dívidas, em componentes

@@ -163,7 +163,6 @@ export default function Reservas() {
   const styles = {
     wrap: {
       width: '100%',
-      maxWidth: '100%',
       overflowX: 'hidden',
     },
     header: {
@@ -501,7 +500,7 @@ export default function Reservas() {
   }
 
   return (
-    <div style={styles.wrap}>
+    <div className="wide" style={styles.wrap}>
       <div style={styles.header}>
         <h2 style={styles.title}>Cofrinho</h2>
         <p style={styles.subtitle}>

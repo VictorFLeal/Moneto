@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowDownLeft, ArrowUpRight, Landmark } from 'lucide-react'
 import useIsMobile from '../../hooks/useIsMobile'
-import { confirmDialog } from '../../components/ui/notify'
+import { confirmDialog, toast } from '../../components/ui/notify'
 import {
   getBusinessEntries,
   createBusinessEntry,
@@ -9,6 +9,7 @@ import {
   deleteBusinessEntry,
   getBusinessSummary,
 } from '../../services/api'
+import { errorMessage } from '../../utils/format'
 
 const tabs = [
   { id: 'overview', label: 'Visão Geral', desc: 'KPIs principais e receitas vs despesas da empresa' },
@@ -59,8 +60,7 @@ export default function Business() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [showAdd, setShowAdd] = useState(false)
-  const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+  const [loadError, setLoadError] = useState('')
   const isMobile = useIsMobile()
 
   const [form, setForm] = useState({
@@ -84,7 +84,7 @@ export default function Business() {
   async function loadData() {
     try {
       setLoading(true)
-      setError('')
+      setLoadError('')
 
       const [entriesRes, summaryRes] = await Promise.all([
         getBusinessEntries(),
@@ -95,7 +95,7 @@ export default function Business() {
       setSummary(summaryRes.data || {})
     } catch (err) {
       console.error(err)
-      setError('Erro ao carregar dados empresariais.')
+      setLoadError(errorMessage(err, 'Não foi possível carregar os dados da empresa.'))
     } finally {
       setLoading(false)
     }
@@ -105,19 +105,9 @@ export default function Business() {
     loadData()
   }, [])
 
-  function showSuccessMsg(msg) {
-    setSuccess(msg)
-    setTimeout(() => setSuccess(''), 2500)
-  }
-
-  function showErrorMsg(msg) {
-    setError(msg)
-    setTimeout(() => setError(''), 3500)
-  }
-
   async function saveEntry() {
     if (!form.descricao || !form.valor) {
-      showErrorMsg('Preencha descrição e valor.')
+      toast.error('Preencha descrição e valor.')
       return
     }
 
@@ -145,11 +135,11 @@ export default function Business() {
       })
 
       setShowAdd(false)
-      showSuccessMsg('Registro empresarial salvo.')
+      toast.success('Registro empresarial salvo.')
       await loadData()
     } catch (err) {
       console.error(err)
-      showErrorMsg('Erro ao salvar registro.')
+      toast.error(errorMessage(err, 'Erro ao salvar registro.'))
     } finally {
       setSaving(false)
     }
@@ -169,11 +159,11 @@ export default function Business() {
         status: entry.tipo === 'RECEITA' ? 'recebido' : 'pago',
       })
 
-      showSuccessMsg('Status atualizado.')
+      toast.success('Status atualizado.')
       await loadData()
     } catch (err) {
       console.error(err)
-      showErrorMsg('Erro ao atualizar status.')
+      toast.error(errorMessage(err, 'Erro ao atualizar status.'))
     } finally {
       setSaving(false)
     }
@@ -186,11 +176,11 @@ export default function Business() {
     try {
       setSaving(true)
       await deleteBusinessEntry(entry.id)
-      showSuccessMsg('Registro removido.')
+      toast.success('Registro removido.')
       await loadData()
     } catch (err) {
       console.error(err)
-      showErrorMsg('Erro ao excluir registro.')
+      toast.error(errorMessage(err, 'Erro ao excluir registro.'))
     } finally {
       setSaving(false)
     }
@@ -262,18 +252,6 @@ export default function Business() {
       borderTopColor: 'var(--action)',
       borderRadius: '50%',
       animation: 'spin 0.8s linear infinite',
-    },
-    toast: {
-      position: 'fixed',
-      right: isMobile ? 12 : 24,
-      bottom: isMobile ? 12 : 24,
-      left: isMobile ? 12 : 'auto',
-      zIndex: 999,
-      padding: '12px 18px',
-      borderRadius: 12,
-      fontSize: 13,
-      fontWeight: 700,
-      backdropFilter: 'blur(10px)',
     },
     topHeader: {
       display: 'flex',
@@ -596,19 +574,17 @@ export default function Business() {
     )
   }
 
+  if (loadError) {
+    return (
+      <div className="empty">
+        <strong>{loadError}</strong>
+        <button type="button" className="btn btn-primary" onClick={loadData}>Tentar de novo</button>
+      </div>
+    )
+  }
+
   return (
     <div style={styles.page}>
-      {(error || success) && (
-        <div style={{
-          ...styles.toast,
-          background: success ? 'color-mix(in srgb, var(--accent) 10%, transparent)' : 'color-mix(in srgb, var(--red) 10%, transparent)',
-          border: success ? '1px solid color-mix(in srgb, var(--accent) 25%, transparent)' : '1px solid color-mix(in srgb, var(--red) 25%, transparent)',
-          color: success ? 'var(--accent)' : 'var(--red)',
-        }}>
-          {success || error}
-        </div>
-      )}
-
       <div style={styles.topHeader}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>

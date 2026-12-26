@@ -36,7 +36,7 @@ export default function Sidebar({ open, onClose }) {
   function handleClick(event, item) {
     if (item.plans && !item.plans.includes(plano)) {
       event.preventDefault()
-      toast.info(`${item.label} faz parte do plano ${item.plan}. Troque de plano em Configurações.`)
+      toast.info(`${item.label} faz parte do plano ${item.plan}`, { label: 'Ver planos', to: '/dashboard/settings#plano', onClick: onClose })
       return
     }
     onClose()

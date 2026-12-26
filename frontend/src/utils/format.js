@@ -14,6 +14,10 @@ export function formatDate(iso) {
     .replace('.', '')
 }
 
+// null quer dizer que não há previsão de fim.
+export const formatMonths = months =>
+  months === null ? 'Sem previsão' : `${months} ${months === 1 ? 'mês' : 'meses'}`
+
 export const formatPercent = (value, total) =>
   total > 0 ? Math.round((value / total) * 100) : 0
 

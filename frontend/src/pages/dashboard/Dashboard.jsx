@@ -46,7 +46,7 @@ export default function Dashboard({ onAddTx }) {
   const reserved = data.reserves.reduce((total, r) => total + Number(r.valorAtual || 0), 0)
 
   return (
-    <div className="stack home">
+    <div className="stack home wide">
       <section className="balance card">
         <div className="statement">
           <dl className="ledger">

@@ -1,63 +1,75 @@
 import { useEffect, useState } from 'react'
 import { getDebts, createDebt, updateDebt, deleteDebt } from '../../services/api'
 import useIsMobile from '../../hooks/useIsMobile'
-import { confirmDialog } from '../../components/ui/notify'
+import { confirmDialog, toast } from '../../components/ui/notify'
+import { interestSaved, orderDebts, simulateMinimum, simulatePlan } from '../../utils/debts'
+import { errorMessage, formatMoney, formatMonths } from '../../utils/format'
 
 const strategies = [
   {
     id: 'avalanche',
     title: 'Método Avalanche',
     sub: 'Paga primeiro a maior taxa de juros',
-    benefit: 'Economiza mais dinheiro no total',
     tag: 'Menos juros',
     tagColor: 'var(--accent)',
-    desc: 'Matematicamente ótimo. Elimina os juros mais caros primeiro, reduzindo o total pago ao longo do tempo. Ideal para quem tem disciplina e foco em economizar.'
+    desc: 'Elimina primeiro os juros mais caros e reduz o total pago ao longo do tempo. Boa opção para quem quer economizar.'
   },
   {
     id: 'snowball',
     title: 'Método Bola de Neve',
     sub: 'Paga primeiro a menor dívida',
-    benefit: 'Gera motivação com vitórias rápidas',
-    tag: 'Mais popular',
+    tag: 'Resultados rápidos',
     tagColor: 'var(--accent2)',
-    desc: 'Psicologicamente eficaz. Cada dívida quitada gera motivação para continuar. Ideal para quem precisa de impulso emocional para manter o foco.'
+    desc: 'Cada dívida quitada dá ânimo para continuar. Boa opção para quem precisa ver resultado logo para manter o foco.'
   },
   {
     id: 'hibrido',
     title: 'Método Híbrido',
-    sub: 'Combina Avalanche + Bola de Neve',
-    benefit: 'Equilíbrio entre economia e motivação',
-    tag: 'Avançado',
+    sub: 'Combina Avalanche e Bola de Neve',
+    tag: 'Equilíbrio',
     tagColor: 'var(--soft)',
-    desc: 'Quita dívidas pequenas rapidamente para ganhar motivação, depois foca nas de maior juros. O melhor dos dois mundos.'
+    desc: 'Quita primeiro a menor dívida, para ganhar ânimo, e depois segue pelas de maior juro.'
   },
 ]
 
 const tips = [
   {
-    title: 'Negocia as taxas',
-    body: 'Muitos bancos aceitam renegociação. Liga para o banco e pede redução de juros antes de aceitar parcelamentos ruins.'
+    title: 'Negocie as taxas',
+    body: 'Muitos bancos aceitam renegociar. Ligue para o banco e peça redução dos juros antes de aceitar um parcelamento ruim.'
   },
   {
     title: 'Portabilidade de crédito',
-    body: 'Se uma dívida tem juros muito altos, vale comparar com empréstimo pessoal ou portabilidade para reduzir o custo.'
+    body: 'Se uma dívida tem juros muito altos, vale comparar com um empréstimo pessoal ou a portabilidade para reduzir o custo.'
   },
   {
-    title: 'Registra todo pagamento',
-    body: 'Sempre que pagar uma parcela, atualiza o valor pago para o Moneto recalcular seu progresso.'
+    title: 'Registre todo pagamento',
+    body: 'Sempre que pagar uma parcela, atualize o valor pago para o Moneto recalcular seu progresso.'
   },
   {
-    title: 'Prioriza uma dívida por vez',
-    body: 'Pagar várias ao mesmo tempo pode dar sensação de esforço sem avanço. Escolha uma principal e acelere nela.'
+    title: 'Priorize uma dívida por vez',
+    body: 'Dividir o valor extra entre várias dívidas pode dar sensação de esforço sem avanço. Escolha uma principal e acelere nela.'
   },
 ]
 
+const formatRate = rate => `${rate.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% a.m.`
 
-function money(value) {
-  return Number(value || 0).toLocaleString('pt-BR', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  })
+// Só aparece quando a simulação não chega ao fim.
+function PayoffWarning({ plan }) {
+  let detail = 'Aumente o valor extra ou tente renegociar os juros.'
+  if (plan.monthly === 0) detail = 'Informe um valor extra por mês ou o pagamento mínimo de cada dívida.'
+  else if (plan.firstInterest >= plan.monthly) {
+    detail = `O pagamento de ${formatMoney(plan.monthly)} por mês não cobre os juros, que hoje são de ${formatMoney(plan.firstInterest)}.`
+  }
+  return <p role="status" style={{ fontSize: 13, color: 'var(--accent2)', lineHeight: 1.6 }}>Nesse ritmo, a dívida não será quitada. {detail}</p>
+}
+
+// Economia zero não aparece. Sem comparação possível, explica o motivo.
+function Savings({ plan, reference }) {
+  const saved = interestSaved(plan, reference)
+  if (plan.months === null) return null
+  if (saved === null) return <div>Pagando só o mínimo, a dívida não seria quitada</div>
+  if (saved === 0) return null
+  return <div>Economia em juros: <strong style={{ color: 'var(--accent)' }}>{formatMoney(saved)}</strong></div>
 }
 
 function toNumber(value) {
@@ -91,7 +103,7 @@ function mapDebtFromApi(d) {
     paid: toNumber(d.valorPago),
     rate: toNumber(d.taxaJuros),
     minPayment: toNumber(d.pagamentoMinimo),
-    due: d.vencimento || 'Dia 10',
+    due: d.vencimento || '',
     status: d.status || 'ativa',
     category: inferCategory(d.nome),
     color: 'var(--soft)',
@@ -102,11 +114,10 @@ export default function Debts() {
   const [debts, setDebts] = useState([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+  const [loadError, setLoadError] = useState('')
 
   const [strategy, setStrategy] = useState('avalanche')
-  const [extraBudget, setExtraBudget] = useState(500)
+  const [extraBudget, setExtraBudget] = useState('')
   const [showAdd, setShowAdd] = useState(false)
   const [activeTab, setActiveTab] = useState('plano')
   const [debtMode, setDebtMode] = useState(false)
@@ -127,7 +138,7 @@ export default function Debts() {
   async function loadDebts() {
     try {
       setLoading(true)
-      setError('')
+      setLoadError('')
 
       const res = await getDebts()
       const mapped = (res.data || []).map(mapDebtFromApi)
@@ -135,7 +146,7 @@ export default function Debts() {
       setDebts(mapped)
     } catch (err) {
       console.error(err)
-      setError('Não consegui carregar suas dívidas agora.')
+      setLoadError(errorMessage(err, 'Não foi possível carregar suas dívidas.'))
     } finally {
       setLoading(false)
     }
@@ -145,19 +156,9 @@ export default function Debts() {
     loadDebts()
   }, [])
 
-  function showSuccess(msg) {
-    setSuccess(msg)
-    setTimeout(() => setSuccess(''), 2500)
-  }
-
-  function showError(msg) {
-    setError(msg)
-    setTimeout(() => setError(''), 3500)
-  }
-
   async function addDebt() {
     if (!newDebt.name || !newDebt.total) {
-      showError('Preencha pelo menos o nome e o valor total da dívida.')
+      toast.error('Preencha pelo menos o nome e o valor total da dívida.')
       return
     }
 
@@ -170,7 +171,7 @@ export default function Debts() {
         valorPago: 0,
         taxaJuros: toNumber(newDebt.rate),
         pagamentoMinimo: toNumber(newDebt.minPayment),
-        vencimento: newDebt.due || 'Dia 10',
+        vencimento: newDebt.due.trim(),
         status: 'ativa',
       })
 
@@ -184,11 +185,11 @@ export default function Debts() {
       })
 
       setShowAdd(false)
-      showSuccess('Dívida cadastrada com sucesso.')
+      toast.success('Dívida cadastrada com sucesso.')
       await loadDebts()
     } catch (err) {
       console.error(err)
-      showError('Erro ao cadastrar dívida.')
+      toast.error(errorMessage(err, 'Erro ao cadastrar dívida.'))
     } finally {
       setSaving(false)
     }
@@ -198,7 +199,7 @@ export default function Debts() {
     const payment = toNumber(value)
 
     if (!payment || payment <= 0) {
-      showError('Digite um valor válido para pagamento.')
+      toast.error('Digite um valor válido para pagamento.')
       return
     }
 
@@ -219,11 +220,11 @@ export default function Debts() {
 
       setPaymentModal(null)
       setPaymentValue('')
-      showSuccess('Pagamento registrado.')
+      toast.success('Pagamento registrado.')
       await loadDebts()
     } catch (err) {
       console.error(err)
-      showError('Erro ao registrar pagamento.')
+      toast.error(errorMessage(err, 'Erro ao registrar pagamento.'))
     } finally {
       setSaving(false)
     }
@@ -252,11 +253,11 @@ export default function Debts() {
         status: 'ativa',
       })
 
-      showSuccess('Dívida reativada.')
+      toast.success('Dívida reativada.')
       await loadDebts()
     } catch (err) {
       console.error(err)
-      showError('Erro ao reativar dívida.')
+      toast.error(errorMessage(err, 'Erro ao reativar dívida.'))
     } finally {
       setSaving(false)
     }
@@ -269,11 +270,11 @@ export default function Debts() {
     try {
       setSaving(true)
       await deleteDebt(debt.id)
-      showSuccess('Dívida removida.')
+      toast.success('Dívida removida.')
       await loadDebts()
     } catch (err) {
       console.error(err)
-      showError('Erro ao remover dívida.')
+      toast.error(errorMessage(err, 'Erro ao remover dívida.'))
     } finally {
       setSaving(false)
     }
@@ -289,38 +290,18 @@ export default function Debts() {
   const totalMin = activeDebts.reduce((sum, d) => sum + d.minPayment, 0)
 
   const paidTotalDebt = paidDebts.reduce((sum, d) => sum + d.total, 0)
-  const effectiveExtra = debtMode ? extraBudget * 1.5 : extraBudget
+  const extra = Math.max(0, toNumber(extraBudget))
 
-  const monthsToFree = totalLeft > 0
-    ? Math.ceil(totalLeft / Math.max(effectiveExtra + totalMin, 1))
-    : 0
+  const reference = simulateMinimum(activeDebts)
+  const plans = Object.fromEntries(strategies.map(s => [s.id, simulatePlan(activeDebts, s.id, extra)]))
+  const plan = plans[strategy]
+  const sorted = orderDebts(activeDebts, strategy)
+  const pace = extra > 0 ? `com ${formatMoney(extra)} a mais por mês` : 'sem valor extra'
 
-  const sorted = (() => {
-    if (strategy === 'avalanche') {
-      return [...activeDebts].sort((a, b) => b.rate - a.rate)
-    }
-
-    if (strategy === 'snowball') {
-      return [...activeDebts].sort((a, b) => {
-        return (a.total - a.paid) - (b.total - b.paid)
-      })
-    }
-
-    const smallFirst = [...activeDebts].sort((a, b) => {
-      return (a.total - a.paid) - (b.total - b.paid)
-    })
-
-    const highRate = [...activeDebts].sort((a, b) => b.rate - a.rate)
-
-    const first = smallFirst[0]
-
-    if (!first) return []
-
-    return [
-      first,
-      ...highRate.filter(d => d.id !== first.id),
-    ]
-  })()
+  function payoffText(debt) {
+    const months = plan.paidOffAt[debt.id]
+    return months ? `Quitação prevista em ${formatMonths(months)}` : 'Sem previsão de quitação nesse ritmo'
+  }
 
   const tabs = [
     { id: 'plano', label: 'Plano de quitação' },
@@ -332,7 +313,6 @@ export default function Debts() {
   const styles = {
     page: {
       width: '100%',
-      maxWidth: '100%',
       overflowX: 'hidden',
     },
     loadingBox: {
@@ -350,18 +330,6 @@ export default function Debts() {
       borderTopColor: 'var(--action)',
       borderRadius: '50%',
       animation: 'spin 0.8s linear infinite',
-    },
-    toast: {
-      position: 'fixed',
-      right: isMobile ? 12 : 24,
-      bottom: isMobile ? 12 : 24,
-      left: isMobile ? 12 : 'auto',
-      zIndex: 999,
-      padding: '12px 18px',
-      borderRadius: 12,
-      fontSize: 13,
-      fontWeight: 700,
-      backdropFilter: 'blur(10px)',
     },
     debtModeCard: {
       background: debtMode ? 'color-mix(in srgb, var(--accent) 8%, transparent)' : 'rgba(255,255,255,0.08)',
@@ -725,19 +693,17 @@ export default function Debts() {
     )
   }
 
-  return (
-    <div style={styles.page}>
-      {(error || success) && (
-        <div style={{
-          ...styles.toast,
-          background: success ? 'color-mix(in srgb, var(--accent) 10%, transparent)' : 'color-mix(in srgb, var(--red) 10%, transparent)',
-          border: success ? '1px solid color-mix(in srgb, var(--accent) 25%, transparent)' : '1px solid color-mix(in srgb, var(--red) 25%, transparent)',
-          color: success ? 'var(--accent)' : 'var(--red)',
-        }}>
-          {success || error}
-        </div>
-      )}
+  if (loadError) {
+    return (
+      <div className="empty">
+        <strong>{loadError}</strong>
+        <button type="button" className="btn btn-primary" onClick={loadDebts}>Tentar de novo</button>
+      </div>
+    )
+  }
 
+  return (
+    <div className="wide" style={styles.page}>
       <div style={styles.debtModeCard}>
         <div>
           <div style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 800, marginBottom: 4 }}>
@@ -745,8 +711,8 @@ export default function Debts() {
           </div>
           <div style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.5 }}>
             {debtMode
-              ? 'Foco total em quitar dívidas. O Moneto acelera a projeção considerando um esforço extra maior.'
-              : 'Ative esse modo para priorizar quitação, acelerar simulações e destacar a dívida principal.'}
+              ? 'A dívida que recebe o valor extra primeiro fica em destaque. A projeção não muda.'
+              : 'Ative para destacar a dívida que recebe o valor extra primeiro.'}
           </div>
         </div>
 
@@ -759,25 +725,25 @@ export default function Debts() {
         {[
           {
             label: 'Total em dívidas',
-            value: `R$ ${money(totalLeft)}`,
+            value: `${formatMoney(totalLeft)}`,
             color: 'var(--white)',
-            sub: `de R$ ${money(totalDebt)} ativas`,
+            sub: `de ${formatMoney(totalDebt)} ativas`,
           },
           {
             label: 'Já quitado',
-            value: `R$ ${money(paidTotalDebt)}`,
+            value: `${formatMoney(paidTotalDebt)}`,
             color: 'var(--accent)',
-            sub: `${paidDebts.length} dívida(s) quitada(s)`,
+            sub: paidDebts.length === 1 ? '1 dívida quitada' : `${paidDebts.length} dívidas quitadas`,
           },
           {
-            label: 'Previsão liberdade',
-            value: activeDebts.length ? `${monthsToFree} meses` : '—',
+            label: 'Previsão de quitação',
+            value: activeDebts.length ? formatMonths(plan.months) : '—',
             color: 'var(--accent2)',
-            sub: debtMode ? 'modo acelerado ativo' : 'com orçamento extra',
+            sub: activeDebts.length ? pace : 'nenhuma dívida ativa',
           },
           {
             label: 'Mínimo mensal',
-            value: `R$ ${money(totalMin)}`,
+            value: `${formatMoney(totalMin)}`,
             color: 'var(--soft)',
             sub: 'pagamento mínimo total',
           },
@@ -811,8 +777,8 @@ export default function Debts() {
         </div>
 
         <div style={styles.progressFooter}>
-          <span>R$ {money(totalPaid)} pago em dívidas ativas</span>
-          <span>R$ {money(totalDebt)} total ativo</span>
+          <span>{formatMoney(totalPaid)} pago em dívidas ativas</span>
+          <span>{formatMoney(totalDebt)} total ativo</span>
         </div>
       </div>
 
@@ -911,7 +877,11 @@ export default function Debts() {
                         <div style={styles.strategyDesc}>{s.desc}</div>
                       )}
 
-                      <div style={{ fontSize: 12, color: 'var(--accent)', marginTop: 6 }}>✓ {s.benefit}</div>
+                      <div style={{ fontSize: 12, color: 'var(--soft)', marginTop: 6 }}>
+                        {plans[s.id].months === null
+                          ? 'Não quita nesse ritmo'
+                          : `${formatMonths(plans[s.id].months)} · ${formatMoney(plans[s.id].interest)} de juros`}
+                      </div>
                     </div>
 
                     <div style={{
@@ -933,18 +903,24 @@ export default function Debts() {
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-                <input style={{ ...styles.input, maxWidth: 120 }} type="number" value={extraBudget} onChange={e => setExtraBudget(Number(e.target.value))} />
+                <input style={{ ...styles.input, maxWidth: 120 }} type="number" min="0" placeholder="0" aria-label="Valor extra por mês" value={extraBudget} onChange={e => setExtraBudget(e.target.value)} />
                 <span style={{ fontSize: 13, color: 'var(--muted)' }}>R$/mês</span>
               </div>
 
               <div style={styles.projection}>
                 <div style={{ fontSize: 13, color: 'var(--accent)', fontWeight: 600, marginBottom: 6 }}>
-                  Projeção com R$ {money(effectiveExtra)}/mês extra:
+                  Projeção {pace}
                 </div>
+                {plan.months === null && <PayoffWarning plan={plan} />}
                 <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.7 }}>
-                  Ficarás livre das dívidas em <strong style={{ color: 'var(--white)' }}>{monthsToFree} meses</strong><br />
-                  Economia estimada em juros: <strong style={{ color: 'var(--accent)' }}>R$ {money(effectiveExtra * monthsToFree * 0.08)}</strong><br />
-                  Pagamento total por mês: <strong style={{ color: 'var(--white)' }}>R$ {money(totalMin + effectiveExtra)}</strong>
+                  {plan.months !== null && <div>Você quita tudo em <strong style={{ color: 'var(--white)' }}>{formatMonths(plan.months)}</strong></div>}
+                  {plan.interest > 0 && <div>Juros até o fim: <strong style={{ color: 'var(--white)' }}>{formatMoney(plan.interest)}</strong></div>}
+                  <Savings plan={plan} reference={reference} />
+                  <div>Pagamento total por mês: <strong style={{ color: 'var(--white)' }}>{formatMoney(plan.monthly)}</strong></div>
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.5, marginTop: 8 }}>
+                  {interestSaved(plan, reference) > 0 && 'A economia compara com pagar só o mínimo de cada dívida. '}
+                  A conta usa juros fixos, sem novas compras, multas ou tarifas.
                 </div>
               </div>
             </div>
@@ -967,7 +943,7 @@ export default function Debts() {
                   key={d.id}
                   style={{
                     ...styles.card,
-                    borderLeft: `3px solid ${debtMode ? 'var(--accent)' : d.color}`,
+                    borderLeft: `3px solid ${debtMode && i === 0 ? 'var(--accent)' : d.color}`,
                     background: 'var(--card)',
                     marginBottom: 10,
                   }}
@@ -978,32 +954,32 @@ export default function Debts() {
                     <div style={styles.debtInfo}>
                       <div style={{ fontSize: 13, fontWeight: 600 }}>{d.name}</div>
                       <div style={{ fontSize: 11, color: 'var(--muted)' }}>
-                        {d.category} · Vence: {d.due} · Juros: {d.rate}% a.m.
+                        {[d.category, d.due && `Vencimento: ${d.due}`, `Juros: ${formatRate(d.rate)}`].filter(Boolean).join(' · ')}
                       </div>
                     </div>
 
                     <div style={styles.debtRight}>
                       <div style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 800, color: d.color }}>
-                        R$ {money(remaining)}
+                        {formatMoney(remaining)}
                       </div>
-                      <div style={{ fontSize: 11, color: 'var(--muted)' }}>Mín: R$ {money(d.minPayment)}</div>
+                      <div style={{ fontSize: 11, color: 'var(--muted)' }}>Mín: {formatMoney(d.minPayment)}</div>
                     </div>
                   </div>
 
                   <div style={{ height: 6, background: 'rgba(255,255,255,0.1)', borderRadius: 3, overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${pct}%`, background: debtMode ? 'var(--accent)' : d.color, borderRadius: 3 }} />
+                    <div style={{ height: '100%', width: `${pct}%`, background: debtMode && i === 0 ? 'var(--accent)' : d.color, borderRadius: 3 }} />
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 5, fontSize: 11, color: 'var(--muted)', gap: 10 }}>
                     <span>{pct}% pago</span>
-                    <span>R$ {money(d.paid)} de R$ {money(d.total)}</span>
+                    <span>{formatMoney(d.paid)} de {formatMoney(d.total)}</span>
                   </div>
 
-                  {(i === 0 || debtMode) && (
+                  <div style={{ marginTop: 5, fontSize: 11, color: 'var(--muted)' }}>{payoffText(d)}</div>
+
+                  {i === 0 && (
                     <div style={{ marginTop: 8, fontSize: 11, color: 'var(--accent)', fontWeight: 700 }}>
-                      {debtMode
-                        ? 'FOCO TOTAL — prioridade no modo sair da dívida'
-                        : `Foco aqui primeiro — estratégia ${strategies.find(s => s.id === strategy)?.title}`}
+                      Comece por esta: recebe o valor extra primeiro
                     </div>
                   )}
 
@@ -1032,13 +1008,13 @@ export default function Debts() {
               <div>
                 <div style={{ fontSize: 13, fontWeight: 700 }}>{d.name}</div>
                 <div style={{ fontSize: 11, color: 'var(--muted)' }}>
-                  Quitada · {d.category} · {d.due}
+                  {['Quitada', d.category, d.due].filter(Boolean).join(' · ')}
                 </div>
               </div>
 
               <div style={{ textAlign: isMobile ? 'left' : 'right' }}>
                 <div style={{ fontFamily: 'var(--font-title)', fontSize: 15, fontWeight: 800, color: 'var(--accent)' }}>
-                  R$ {money(d.total)}
+                  {formatMoney(d.total)}
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--accent)' }}>
                   100% pago
@@ -1060,27 +1036,27 @@ export default function Debts() {
       {activeDebts.length > 0 && activeTab === 'simular' && (
         <div style={styles.planGrid}>
           <div style={styles.card}>
-            <div style={styles.sectionTitle}>Simula diferentes cenários</div>
+            <div style={styles.sectionTitle}>Simule diferentes cenários</div>
 
             {[300, 500, 700, 1000, 1500].map(budget => {
-              const adjustedBudget = debtMode ? budget * 1.5 : budget
-              const months = totalLeft > 0 ? Math.ceil(totalLeft / Math.max(adjustedBudget + totalMin, 1)) : 0
-              const saved = (adjustedBudget * months * 0.08).toFixed(0)
+              const scenario = simulatePlan(activeDebts, strategy, budget)
 
               return (
                 <div key={budget} style={styles.row}>
                   <div>
                     <div style={{ fontSize: 14, fontWeight: 600 }}>
-                      +R$ {money(adjustedBudget)}/mês extra
+                      {formatMoney(budget)} a mais por mês
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                      Total mensal: R$ {money(adjustedBudget + totalMin)}
+                      Total mensal: {formatMoney(scenario.monthly)}
                     </div>
                   </div>
 
                   <div style={{ textAlign: isMobile ? 'left' : 'right' }}>
-                    <div style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 700, color: 'var(--accent)' }}>{months} meses</div>
-                    <div style={{ fontSize: 12, color: 'var(--muted)' }}>Poupa R$ {money(saved)} em juros</div>
+                    <div style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 700, color: scenario.months === null ? 'var(--accent2)' : 'var(--accent)' }}>
+                      {scenario.months === null ? 'Não quita nesse ritmo' : formatMonths(scenario.months)}
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--muted)' }}><Savings plan={scenario} reference={reference} /></div>
                   </div>
                 </div>
               )
@@ -1090,22 +1066,26 @@ export default function Debts() {
           <div style={styles.card}>
             <div style={styles.sectionTitle}>Impacto das taxas de juros</div>
             <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 14, lineHeight: 1.6 }}>
-              Se renegociares as taxas, o impacto pode ser enorme:
+              Exemplo com a taxa de cada dívida 30% menor, uma por vez, {pace}. A taxa nova depende da negociação com o banco.
             </p>
 
-            {activeDebts.map(d => {
+            {activeDebts.every(d => d.rate === 0) && <p className="text-muted">Nenhuma dívida ativa tem juros</p>}
+            {activeDebts.filter(d => d.rate > 0).map(d => {
               const newRate = d.rate * 0.7
-              const saving = ((d.total - d.paid) * (d.rate - newRate) / 100 * 12).toFixed(0)
+              const cheaper = simulatePlan(activeDebts.map(x => (x.id === d.id ? { ...x, rate: newRate } : x)), strategy, extra)
+              const saved = interestSaved(cheaper, plan)
 
               return (
                 <div key={d.id} style={styles.rowColumn}>
                   <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>{d.name}</div>
                   <div style={{ display: 'flex', gap: 16, fontSize: 12, flexWrap: 'wrap' }}>
-                    <span style={{ color: 'var(--soft)' }}>Atual: {d.rate}% a.m.</span>
-                    <span style={{ color: 'var(--accent)' }}>Negociado: {newRate.toFixed(1)}% a.m.</span>
+                    <span style={{ color: 'var(--soft)' }}>Atual: {formatRate(d.rate)}</span>
+                    <span style={{ color: 'var(--accent)' }}>Exemplo: {formatRate(newRate)}</span>
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--accent)', marginTop: 4 }}>
-                    Economia anual estimada: R$ {money(saving)}
+                    {cheaper.months === null && 'Ainda não quita nesse ritmo'}
+                    {cheaper.months !== null && saved === null && `Passaria a quitar tudo em ${formatMonths(cheaper.months)}`}
+                    {saved > 0 && `Economia em juros até o fim: ${formatMoney(saved)}`}
                   </div>
                 </div>
               )
@@ -1130,14 +1110,11 @@ export default function Debts() {
           <div style={styles.aiCard}>
             <div style={styles.sectionTitle}>Análise das suas dívidas</div>
             <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>
-              Com base nas suas dívidas atuais, o Moneto recomenda o método{' '}
-              <strong style={{ color: 'var(--white)' }}>
-                {strategies.find(s => s.id === strategy)?.title}
-              </strong>.
-              {' '}O foco principal deve ser <strong style={{ color: 'var(--accent)' }}>{sorted[0]?.name}</strong>,
-              pois ela aparece como a prioridade pela estratégia escolhida. Com R$ {money(effectiveExtra)} extras por mês,
-              a previsão atual é quitar tudo em <strong style={{ color: 'var(--accent)' }}>{monthsToFree} meses</strong>.
+              Pelo <strong style={{ color: 'var(--white)' }}>{strategies.find(s => s.id === strategy)?.title}</strong>,
+              a prioridade agora é <strong style={{ color: 'var(--accent)' }}>{sorted[0]?.name}</strong>.
+              {plan.months !== null && <> A previsão, {pace}, é quitar tudo em <strong style={{ color: 'var(--accent)' }}>{formatMonths(plan.months)}</strong>.</>}
             </p>
+            {plan.months === null && <PayoffWarning plan={plan} />}
           </div>
         </div>
       )}
@@ -1145,6 +1122,9 @@ export default function Debts() {
       {activeDebts.length > 0 && activeTab === 'historico' && (
         <div style={styles.card}>
           <div style={styles.sectionTitle}>Progresso atual</div>
+          {plan.months === null
+            ? <PayoffWarning plan={plan} />
+            : <p className="text-muted">Previsão, {pace}: tudo quitado em {formatMonths(plan.months)}</p>}
 
           {activeDebts.map(d => {
             const pct = d.total ? Math.round((d.paid / d.total) * 100) : 0
@@ -1154,8 +1134,8 @@ export default function Debts() {
                 <div style={styles.progressRowHeader}>
                   <span style={{ fontSize: 13, fontWeight: 600 }}>{d.name}</span>
                   <div style={styles.progressValues}>
-                    <span style={{ color: 'var(--accent)' }}>Pago: R$ {money(d.paid)}</span>
-                    <span style={{ color: 'var(--muted)' }}>Restante: R$ {money(d.total - d.paid)}</span>
+                    <span style={{ color: 'var(--accent)' }}>Pago: {formatMoney(d.paid)}</span>
+                    <span style={{ color: 'var(--muted)' }}>Restante: {formatMoney(d.total - d.paid)}</span>
                   </div>
                 </div>
 
@@ -1163,7 +1143,7 @@ export default function Debts() {
                   <div style={{ height: '100%', width: `${pct}%`, background: 'var(--accent)', borderRadius: 4 }} />
                 </div>
 
-                <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>{pct}% quitado</div>
+                <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>{pct}% quitado · {payoffText(d)}</div>
               </div>
             )
           })}
@@ -1177,7 +1157,7 @@ export default function Debts() {
               Registrar pagamento
             </div>
             <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 16 }}>
-              {paymentModal.name} — restante R$ {money(paymentModal.total - paymentModal.paid)}
+              {paymentModal.name}: faltam {formatMoney(paymentModal.total - paymentModal.paid)}
             </div>
 
             <input
