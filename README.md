@@ -6,6 +6,12 @@ Sistema full stack de gestão financeira pessoal, com API REST em Java e Spring 
 
 O projeto nasceu de uma necessidade real: organizar as finanças do dia a dia de um jeito simples, visual e fácil de manter.
 
+## Demonstração
+
+O botão **Ver demonstração**, na tela de login, abre o sistema com dados fictícios. Não precisa de cadastro, banco nem back-end. Também dá para entrar direto pelo endereço `/demo`.
+
+As mudanças ficam só no navegador e somem ao fechar a aba.
+
 ## Telas
 
 ![Tela inicial com extrato do mês, gráfico do saldo dia a dia, avisos e últimas transações](docs/images/inicio.png)
@@ -80,6 +86,8 @@ Como cada parte funciona e o motivo das escolhas: [docs/ARQUITETURA.md](docs/ARQ
 ## Como rodar
 
 Requisitos: Java 17, Maven, Node.js 22.12 ou superior e Docker.
+
+Só quer ver as telas? Rode apenas o front-end (`cd frontend`, `npm install`, `npm run dev`) e abra `http://localhost:5173/demo`.
 
 **1. Banco de dados**
 

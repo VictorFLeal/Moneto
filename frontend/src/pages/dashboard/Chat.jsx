@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { Send } from 'lucide-react'
 import { inPeriod } from '../../utils/finance'
-import api, { getTransactions } from '../../services/api'
+import api, { getBudgets, getTransactions } from '../../services/api'
 
 const suggestions = [
   'Resumo do mês',
@@ -28,18 +28,21 @@ export default function Chat() {
   const [typing, setTyping] = useState(false)
   const [showSugs, setShowSugs] = useState(true)
   const [settings, setSettings] = useState(null)
+  const [budgets, setBudgets] = useState([])
   const [transactions, setTransactions] = useState([])
   const bottomRef = useRef(null)
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [settingsRes, txRes] = await Promise.all([
+        const [settingsRes, txRes, budgetsRes] = await Promise.all([
           api.get('/settings'),
           getTransactions(),
+          getBudgets(),
         ])
 
         setSettings(settingsRes.data)
+        setBudgets(budgetsRes.data || [])
         setTransactions(inPeriod(txRes.data || [], 'month'))
       } catch (err) {
         console.error('Erro ao carregar dados da IA:', err)
@@ -76,7 +79,6 @@ export default function Chat() {
     const totalDespesas = getTotal(despesas)
     const totalReceitas = getTotal(receitas)
     const saldo = totalReceitas - totalDespesas
-    const orcamentos = settings?.orcamentos || {}
 
     if (m.includes('resumo')) {
       const maiorGasto = despesas.reduce((maior, atual) => {
@@ -105,9 +107,9 @@ export default function Chat() {
     }
 
     if (m.includes('orçamento') || m.includes('orcamento')) {
-      const linhas = Object.entries(orcamentos)
-        .filter(([, limite]) => Number(limite) > 0)
-        .map(([categoria, limite]) => {
+      const linhas = budgets
+        .filter(({ limite }) => Number(limite) > 0)
+        .map(({ categoria, limite }) => {
           const gasto = despesas
             .filter(t => t.categoria === categoria)
             .reduce((total, t) => total + Number(t.valor || 0), 0)
@@ -309,7 +311,7 @@ export default function Chat() {
 const styles = {
   wrap: {
     display: 'flex', flexDirection: 'column',
-    height: 'calc(100vh - var(--header-h) - 56px)',
+    height: '100%',
   },
   botHeader: {
     display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16,

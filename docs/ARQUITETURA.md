@@ -112,10 +112,23 @@ A conta usa taxas fixas e não considera novas compras, multas ou tarifas. Os te
 | `components` | menu, cabeçalho, gráfico do saldo e formulário de transação |
 | `components/ui` | peças pequenas: logo, modal, aviso, barra de progresso |
 | `services/api.js` | todas as chamadas à API |
+| `services/demo.js` e `demoApi.js` | demonstração sem back-end |
 | `utils` | contas, datas, sessão e exportação CSV |
 | `styles/global.css` | cores, medidas e estilos comuns |
 
 As telas são carregadas com `lazy`: o navegador só baixa cada uma quando ela é aberta.
+
+### Demonstração
+
+As telas não sabem que estão na demonstração. O Axios tem uma peça chamada *adapter*, que é quem envia o pedido. Na demonstração, `services/api.js` troca essa peça por outra que responde no próprio navegador:
+
+```
+tela → services/api.js → demo.js → demoApi.js (dados fictícios no sessionStorage)
+```
+
+- `demoApi.js` repete as regras do back-end que aparecem nas telas, como ganhos fixos e limites de plano. Se uma regra mudar no back-end, precisa mudar ali também.
+- O `sessionStorage` vale só para a aba. O login de verdade fica no `localStorage` e não é alterado.
+- O código da demonstração só é baixado quando ela é aberta.
 
 ## 9. Saldo hoje e previsto no fim do mês
 

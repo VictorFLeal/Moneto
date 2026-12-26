@@ -110,6 +110,11 @@ export default function Login() {
 
           {error && <p className="form-error" role="alert">{error}</p>}
           <button type="submit" className="btn btn-primary btn-block" disabled={loading}>{loading ? 'Entrando...' : 'Entrar'}</button>
+
+          <div className="demo-entry">
+            <Link to="/demo" className="btn btn-ghost btn-block">Ver demonstração</Link>
+            <p className="text-muted">Sem cadastro, com dados fictícios</p>
+          </div>
         </form>
       </main>
     </div>
