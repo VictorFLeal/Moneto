@@ -43,7 +43,7 @@ function ExampleStatement() {
             <dd className={e.value > 0 ? 'positive' : ''}>{e.value > 0 ? '+' : '−'} {formatMoney(Math.abs(e.value))}</dd>
           </div>
         ))}
-        <div className={`closing balance-total ${done ? '' : 'open'}`}><dt><span className="ledger-date" />Saldo atual</dt><dd>{formatMoney(balance)}</dd></div>
+        <div className={`closing balance-total ${done ? '' : 'open'}`}><dt><span className="ledger-date" />Saldo hoje</dt><dd>{formatMoney(balance)}</dd></div>
       </dl>
     </figure>
   )

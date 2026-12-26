@@ -154,7 +154,9 @@ a.alert:hover { background: var(--bg3); }
 .ledger .closing dt { color: var(--white); }
 .ledger .closing dd { font-weight: 500; }
 .balance > .empty { align-content: center; }
-.balance-total dd { font-size: 24px; line-height: 32px; }
+.balance-total dd { font-size: 28px; line-height: 36px; }
+.ledger .after-total { border-top: 0; }
+.statement-notes { display: grid; gap: 8px; }
 .reserve { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--muted); }
 .reserve .num { color: var(--white); }
 .reserve:hover span:first-child { text-decoration: underline; }
@@ -238,6 +240,11 @@ a.alert:hover { background: var(--bg3); }
   .example .balance-total dd { font-size: 44px; line-height: 56px; }
 }
 
+@media (min-width: 1921px) {
+  .app-content > .home { max-width: 1440px; }
+  .home .balance { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); }
+}
+
 /* 6. Celular */
 .only-mobile { display: none; }
 
@@ -267,6 +274,7 @@ a.alert:hover { background: var(--bg3); }
   .app-content { padding: 16px 16px 40px; }
   .card { padding: 16px; }
   .balance { padding: 16px; }
+  .home .balance-total dd { font-size: 24px; line-height: 32px; }
   .nav-item { min-height: 44px; }
   .chart-body { height: 200px; }
   .chart-days span, .chart-tick { font-size: 11px; }

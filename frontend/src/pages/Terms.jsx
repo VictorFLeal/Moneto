@@ -39,7 +39,7 @@ export default function Terms() {
         <p>
           Para dúvidas sobre estes termos, entre em contato:
           <br />
-          <strong>seuemail@email.com</strong>
+          <a href="mailto:victorlealdev@gmail.com" style={styles.email}>victorlealdev@gmail.com</a>
         </p>
       </div>
     </div>
@@ -52,9 +52,9 @@ const styles = {
     background: 'var(--bg)',
     color: 'var(--white)',
     padding: '40px 20px',
-    fontFamily: 'Inter, sans-serif',
   },
   logo: { marginBottom: 24 },
+  email: { fontWeight: 600, textDecoration: 'underline', overflowWrap: 'anywhere' },
   card: {
     maxWidth: 850,
     margin: '0 auto',

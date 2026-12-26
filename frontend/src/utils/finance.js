@@ -1,4 +1,4 @@
-import { formatMoney, formatPercent, todayISO } from './format'
+import { formatMoney, formatPercent, todayISO } from './format.js'
 
 export const sum = (list, tipo) =>
   list.filter(t => t.tipo === tipo).reduce((total, t) => total + Number(t.valor || 0), 0)
@@ -34,26 +34,58 @@ export function topCategories(categories, limit = 5) {
   return [...categories.slice(0, limit), { categoria: 'Outras', total: rest }]
 }
 
-// Reconstrói o mês a partir do saldo atual: desconta o que foi lançado e volta somando dia a dia.
+// Separa o que já aconteceu (na ordem recebida) do que ainda vai acontecer (o mais próximo primeiro).
+export function splitByToday(transactions, now = new Date()) {
+  const today = todayISO(now)
+  return {
+    past: transactions.filter(t => !(t.data > today)),
+    upcoming: transactions.filter(t => t.data > today).sort((a, b) => a.data.localeCompare(b.data)),
+  }
+}
+
+// O saldo da API soma tudo, inclusive datas futuras. Aqui o mês é refeito dia a dia a partir dele:
+//   anterior + entrou - saiu = hoje        hoje + futuros do mês = previsto
+// O gráfico usa os mesmos dias, então o ponto de hoje é sempre igual ao saldo de hoje.
 // As contas são em centavos para não acumular erro de arredondamento.
 export function monthStatement(transactions, saldo, now = new Date()) {
-  const month = todayISO(now).slice(0, 7)
+  const today = todayISO(now)
+  const month = today.slice(0, 7)
   const total = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
   const cents = t => Math.round(Number(t.valor || 0) * 100) * (t.tipo === 'RECEITA' ? 1 : -1)
   const net = list => list.reduce((acc, t) => acc + cents(t), 0)
 
-  const current = transactions.filter(t => t.data?.startsWith(month))
-  const later = net(transactions.filter(t => t.data?.slice(0, 7) > month))
-  const opening = Math.round(Number(saldo || 0) * 100) - later - net(current)
+  const inMonth = transactions.filter(t => t.data?.startsWith(month))
+  const past = inMonth.filter(t => t.data <= today)
+  const future = inMonth.filter(t => t.data > today)
+  const later = transactions.filter(t => t.data?.slice(0, 7) > month)
+  const opening = Math.round(Number(saldo || 0) * 100) - net(later) - net(inMonth)
 
   let balance = opening
   const days = Array.from({ length: total }, (_, i) => {
     const date = `${month}-${String(i + 1).padStart(2, '0')}`
-    balance += net(current.filter(t => t.data === date))
+    balance += net(inMonth.filter(t => t.data === date))
     return { day: i + 1, date, balance: balance / 100 }
   })
 
-  return { opening: opening / 100, later: later / 100, days, today: now.getDate() }
+  return {
+    opening: opening / 100,
+    income: net(past.filter(t => t.tipo === 'RECEITA')) / 100,
+    expense: Math.abs(net(past.filter(t => t.tipo !== 'RECEITA'))) / 100,
+    current: days[now.getDate() - 1].balance,
+    future: net(future) / 100,
+    hasFuture: future.length > 0,
+    forecast: days[total - 1].balance,
+    days,
+    today: now.getDate(),
+  }
+}
+
+// Quanto saiu no mês passado até este mesmo dia. Sem lançamentos naquele mês, não há o que comparar.
+export function lastMonthExpense(transactions, now = new Date()) {
+  const lastDay = new Date(now.getFullYear(), now.getMonth(), 0)
+  const date = todayISO(new Date(lastDay.getFullYear(), lastDay.getMonth(), Math.min(now.getDate(), lastDay.getDate())))
+  const month = transactions.filter(t => t.data?.startsWith(date.slice(0, 7)))
+  return month.length === 0 ? null : { date, total: sum(month.filter(t => t.data <= date), 'DESPESA') }
 }
 
 // Junta cada orçamento com o que já foi gasto no mês.
@@ -81,8 +113,10 @@ export function buildAlerts({ budgets, monthTransactions, goals = [] }) {
       to: '/dashboard/transactions',
     }))
 
-  const receitas = sum(monthTransactions, 'RECEITA')
-  const despesas = sum(monthTransactions, 'DESPESA')
+  // "Gastou mais do que recebeu" fala do que já aconteceu, então ignora datas futuras.
+  const { past } = splitByToday(monthTransactions)
+  const receitas = sum(past, 'RECEITA')
+  const despesas = sum(past, 'DESPESA')
   if (despesas > receitas) {
     alerts.push({
       id: 'month-negative',
