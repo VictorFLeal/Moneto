@@ -210,9 +210,11 @@ O app abre em `http://localhost:5173`. Para usar outra API, defina `VITE_API_URL
 - Documentação da API com OpenAPI
 - Recuperação de senha por e-mail
 
-## Uso de IA
+## Sobre o desenvolvimento
 
-Este é um projeto próprio, desenvolvido com apoio do Claude Code para escrever e revisar código, melhorar a interface e criar testes. As mudanças passam por testes automáticos.
+O Moneto é um projeto pessoal, criado para resolver uma necessidade minha: organizar as finanças do dia a dia. A ideia, as funcionalidades e as decisões do produto são minhas, assim como os testes de uso com a API e o banco rodando localmente. Vários ajustes nasceram desse uso, como mostrar os lançamentos futuros e os próximos ganhos fixos.
+
+Usei o Claude Code como ferramenta de apoio, para acelerar a implementação, revisar a segurança e ampliar os testes automáticos.
 
 ## Autor
 
