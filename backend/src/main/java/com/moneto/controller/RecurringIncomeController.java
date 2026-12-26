@@ -1,5 +1,6 @@
 package com.moneto.controller;
 
+import com.moneto.dto.UpcomingIncomeDTO;
 import com.moneto.entity.RecurringIncome;
 import com.moneto.service.RecurringIncomeService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,6 +22,11 @@ public class RecurringIncomeController {
     @GetMapping
     public List<RecurringIncome> getAll(@AuthenticationPrincipal UserDetails user) {
         return service.getAll(user.getUsername());
+    }
+
+    @GetMapping("/upcoming")
+    public List<UpcomingIncomeDTO> getUpcoming(@AuthenticationPrincipal UserDetails user) {
+        return service.getUpcoming(user.getUsername());
     }
 
     @PostMapping

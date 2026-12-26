@@ -11,6 +11,8 @@ export function inPeriod(transactions, period, now = new Date()) {
     return transactions.filter(t => t.data >= start && t.data <= today)
   }
 
+  if (period === 'future') return splitByToday(transactions, now).upcoming
+
   // "2026-12" para o mês e "2026" para o ano.
   const prefix = today.slice(0, period === 'month' ? 7 : 4)
   return transactions.filter(t => t.data?.startsWith(prefix))

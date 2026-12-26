@@ -106,6 +106,7 @@ Defina as variáveis de ambiente no terminal ou no IntelliJ (Run > Edit Configur
 |---|---|
 | `CORS_ALLOWED_ORIGINS` | endereços do front-end, separados por vírgula |
 | `FORWARD_HEADERS_STRATEGY` | `native` quando a API está atrás de um proxy (Railway, Render) |
+| `APP_TIMEZONE` | fuso do servidor; o padrão é `America/Sao_Paulo` |
 | `PLANS_SELF_SERVICE` | `false` impede o usuário de trocar de plano sozinho |
 | `OPENAI_API_KEY` | chave da OpenAI |
 | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | envio de mensagens |

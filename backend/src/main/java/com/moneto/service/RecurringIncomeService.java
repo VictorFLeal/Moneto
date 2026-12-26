@@ -2,6 +2,7 @@ package com.moneto.service;
 
 import com.moneto.exception.BusinessException;
 import com.moneto.exception.NotFoundException;
+import com.moneto.dto.UpcomingIncomeDTO;
 import com.moneto.entity.RecurringIncome;
 import com.moneto.entity.Transaction;
 import com.moneto.entity.User;
@@ -13,10 +14,14 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.IntStream;
 
 @Service
 public class RecurringIncomeService {
+
+    private static final int UPCOMING_MONTHS = 12;
 
     private final RecurringIncomeRepository recurringIncomeRepository;
     private final TransactionRepository transactionRepository;
@@ -106,6 +111,25 @@ public class RecurringIncomeService {
                 .orElseThrow(() -> new NotFoundException("Ganho fixo não encontrado."));
 
         recurringIncomeRepository.delete(existing);
+    }
+
+    /** Próximas ocorrências dos ganhos ativos. São só previsão: viram transação quando o dia chega. */
+    public List<UpcomingIncomeDTO> getUpcoming(String email) {
+        User user = getUser(email);
+        LocalDate today = LocalDate.now();
+        List<RecurringIncome> incomes = recurringIncomeRepository.findByUserIdAndAtivoTrue(user.getId());
+
+        return IntStream.rangeClosed(0, UPCOMING_MONTHS)
+                .mapToObj(today.withDayOfMonth(1)::plusMonths)
+                .flatMap(month -> incomes.stream().map(income -> new UpcomingIncomeDTO(
+                        income.getDescricao(),
+                        income.getValor(),
+                        income.getCategoria(),
+                        getLaunchDate(month, income)
+                )))
+                .filter(income -> income.data().isAfter(today))
+                .sorted(Comparator.comparing(UpcomingIncomeDTO::data))
+                .toList();
     }
 
     public void processMonthlyIncomes(User user) {

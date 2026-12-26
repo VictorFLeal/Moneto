@@ -7,7 +7,7 @@ import { confirmDialog, toast } from '../../components/ui/notify'
 import { inPeriod, sum } from '../../utils/finance'
 import { errorMessage, formatMoney } from '../../utils/format'
 
-const periods = [['week', '7 dias'], ['month', 'Mês'], ['year', 'Ano']]
+const periods = [['week', '7 dias'], ['month', 'Mês'], ['year', 'Ano'], ['future', 'Futuras']]
 
 export default function Transactions({ onAddTx }) {
   const [transactions, setTransactions] = useState(null)

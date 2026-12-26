@@ -128,7 +128,7 @@ O previsto só aparece quando há lançamento futuro neste mês. Ele soma o que 
 
 **Limites conhecidos:**
 
-- No plano Start, a API soma lançamentos de meses seguintes no saldo, mas só lista os do mês atual. Nesse caso, o "Saldo hoje" pode sair errado.
+- Ganhos fixos futuros aparecem no calendário como "Previsto", mas não entram no "Previsto no fim do mês".
 - Os orçamentos ainda contam os lançamentos futuros do mês.
 - A resposta do WhatsApp chama de "Saldo atual" a soma com os futuros.
 

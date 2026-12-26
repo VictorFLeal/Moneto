@@ -13,10 +13,12 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -112,6 +114,29 @@ class ApiSecurityTest {
         mvc.perform(auth(get("/api/transactions/summary"), token))
                 .andExpect(jsonPath("$.saldo").value(749.5))
                 .andExpect(jsonPath("$.lancamentosUsados").value(2));
+    }
+
+    @Test
+    void planoStartListaLancamentosDosProximosMeses() throws Exception {
+        String token = registrar("start").get("token").asText();
+        String data = LocalDate.now().plusMonths(1).withDayOfMonth(5).toString();
+        var salario = Map.of("descricao", "Salário", "valor", 3000, "tipo", "RECEITA", "categoria", "Salário", "data", data);
+
+        mvc.perform(auth(post("/api/transactions"), token, salario)).andExpect(status().isOk());
+        mvc.perform(auth(get("/api/transactions"), token)).andExpect(jsonPath("$[0].data").value(data));
+    }
+
+    @Test
+    void ganhoFixoMostraAsProximasDatas() throws Exception {
+        String token = registrar("start").get("token").asText();
+        var ganho = Map.of("descricao", "Salário", "valor", 3000, "categoria", "Salário",
+                "regraLancamento", "DIA_FIXO", "diaFixo", 5);
+        String proximoMes = LocalDate.now().plusMonths(1).withDayOfMonth(5).toString();
+
+        mvc.perform(auth(post("/api/recurring-incomes"), token, ganho)).andExpect(status().isOk());
+        mvc.perform(auth(get("/api/recurring-incomes/upcoming"), token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].data", hasItem(proximoMes)));
     }
 
     @Test

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildAlerts, lastMonthExpense, monthStatement, splitByToday } from './finance.js'
+import { buildAlerts, inPeriod, lastMonthExpense, monthStatement, splitByToday } from './finance.js'
 
 const now = new Date(2026, 11, 25, 23, 30) // 25 de dezembro, tarde da noite
 const tx = (data, tipo, valor) => ({ data, tipo, valor })
@@ -83,6 +83,10 @@ test('separa últimos e próximos, com o mais próximo primeiro', () => {
   assert.deepEqual(upcoming.map(t => t.data), ['2026-12-28', '2026-12-30', '2027-01-05'])
   assert.equal(past[0].data, '2026-12-25')
   assert.equal(past.length + upcoming.length, sample.length)
+})
+
+test('filtro de futuras mostra só o que vem depois de hoje, inclusive no ano seguinte', () => {
+  assert.deepEqual(inPeriod(sample, 'future', now).map(t => t.data), ['2026-12-28', '2026-12-30', '2027-01-05'])
 })
 
 test('compara com o mês passado até o mesmo dia', () => {

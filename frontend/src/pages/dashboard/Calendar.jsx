@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { getTransactions } from '../../services/api'
+import { getTransactions, getUpcomingIncomes } from '../../services/api'
 import CategoryIcon from '../../components/ui/CategoryIcon'
 import useIsMobile from '../../hooks/useIsMobile'
+import { splitByToday } from '../../utils/finance'
 
 const weekDays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
@@ -23,8 +24,13 @@ export default function Calendar() {
   useEffect(() => {
     async function load() {
       try {
-        const res = await getTransactions()
-        setTransactions(Array.isArray(res.data) ? res.data : [])
+        // Os ganhos fixos entram como previsão. Se essa parte falhar, o calendário ainda abre.
+        const [res, incomes] = await Promise.all([
+          getTransactions(),
+          getUpcomingIncomes().catch(() => ({ data: [] })),
+        ])
+        const planned = incomes.data.map((income, i) => ({ ...income, id: `previsto-${i}`, tipo: 'RECEITA', previsto: true }))
+        setTransactions([...(res.data || []), ...planned])
       } catch (err) {
         console.error('Erro ao carregar calendário:', err)
       } finally {
@@ -76,19 +82,7 @@ export default function Calendar() {
     return [...prevDays, ...currentDays]
   }, [currentMonth, currentYear])
 
-  const upcoming = useMemo(() => {
-    const todayKey = new Date()
-    todayKey.setHours(0, 0, 0, 0)
-
-    return transactions
-      .filter(t => {
-        if (!t.data) return false
-        const date = new Date(`${t.data}T00:00:00`)
-        return date >= todayKey
-      })
-      .sort((a, b) => new Date(`${a.data}T00:00:00`) - new Date(`${b.data}T00:00:00`))
-      .slice(0, 5)
-  }, [transactions])
+  const upcoming = useMemo(() => splitByToday(transactions).upcoming.slice(0, 5), [transactions])
 
   function previousMonth() {
     if (currentMonth === 0) {
@@ -382,7 +376,7 @@ export default function Calendar() {
                     <div style={styles.txInfo}>
                       <div style={styles.txName}>{t.descricao || 'Sem descrição'}</div>
                       <div style={styles.txCat}>
-                        {t.categoria || 'Outros'} · {formatDate(t.data)}
+                        {t.categoria || 'Outros'} · {formatDate(t.data)}{t.previsto && ' · Previsto'}
                       </div>
                     </div>
 
@@ -424,7 +418,7 @@ export default function Calendar() {
 
                   <div style={styles.txInfo}>
                     <div style={styles.txName}>{t.descricao || 'Sem descrição'}</div>
-                    <div style={styles.txCat}>{t.categoria || 'Outros'}</div>
+                    <div style={styles.txCat}>{t.categoria || 'Outros'}{t.previsto && ' · Previsto'}</div>
                   </div>
 
                   <div
